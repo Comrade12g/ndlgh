@@ -54,19 +54,25 @@ export function buildSupplierText(
     const rest = [w.phones, w.address_local ?? w.address].filter(Boolean).join(" ");
     return rest ? `${mark}${name} ${rest} ${mark}${name}` : `${mark}${name}`;
   }
-  // Exact client format:
-  // Guangzhou / Foshan Warehouse (广州伊妙仓库)
-  // Mark: ND0060 customer name
-  // <Chinese address>
-  // Tel: <phones>
+  // Exact client sea format:
+  // 进仓号：ND0146 / 唛头：NAME / 电话：ND0146 / 地址： ND0146 (NAME) <address>
+  // ！！！请务必在外箱上标明是什么产品 / ！！！大货车请使用货车导航，附近有限高 / 联系人： <phones>
   const mark = customerMark(w.mark_prefix, shippingMark) ?? "ND####";
-  const title = w.name.replace(/^NDL\s+/i, "");
   const name = clientName?.trim() || "CLIENT NAME";
+  const raw = (w.address_local ?? w.address ?? "").trim();
+  const hasTruck = /大货车/.test(raw);
+  const addr = raw
+    .replace(/\s*大货车请使用货车导航[^\n]*/g, "")
+    .replace(/\(导航定位:([^)]*)\)/g, "（导航定位：$1）")
+    .trim();
   return [
-    `${title}${w.name_local ? ` (${w.name_local})` : ""}`,
-    `Mark: ${mark} ${name}`,
-    `${w.address_local ?? w.address ?? ""} ${mark} ${name}`.trim(),
-    w.phones ? `Tel: ${w.phones}` : null,
+    `进仓号：${mark}`,
+    `唛头：${name}`,
+    `电话：${mark}`,
+    `地址： ${mark} (${name}) ${addr}`.trim(),
+    "！！！请务必在外箱上标明是什么产品",
+    hasTruck ? "！！！大货车请使用货车导航，附近有限高" : null,
+    w.phones ? `联系人： ${w.phones}` : null,
   ]
     .filter(Boolean)
     .join("\n\n");
