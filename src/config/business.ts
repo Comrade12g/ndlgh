@@ -25,6 +25,16 @@ export const BUSINESS = {
   expressAirDays: "[CONFIRM]",
   clearanceDays: "3-5 working days", // [CONFIRM]
   googleReviewUrl: "", // [CONFIRM] add after Google Business Profile is created
+  invoicePaymentDetails: {
+    heading: "Cephas Quartey",
+    accounts: [
+      { method: "GCB", recipient: "Cephas Quartey", number: "1011102197043" },
+      { method: "GTBank", recipient: "Cephas Quartey", number: "1201001013834" },
+      { method: "MTN MoMo", recipient: "Korku Selasi", number: "0552915283" },
+      { method: "Telecel Cash", recipient: "Cephas Quartey", number: "0500229352" },
+    ],
+    reminder: "Please confirm the recipient name before sending.",
+  },
   socials: {
     instagram: "https://www.instagram.com/ndl_gh",
     facebook: "https://www.facebook.com/share/14wUVFKJMcc/",

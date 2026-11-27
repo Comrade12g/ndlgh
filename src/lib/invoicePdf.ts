@@ -1,5 +1,6 @@
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { BUSINESS } from "../config/business";
 
 type InvoicePdfPackage = {
   trackingCode: string;
@@ -37,8 +38,8 @@ type InvoicePdfData = {
 const BRAND_NAVY = "#1A1A2E";
 const BRAND_ORANGE = "#F97316";
 
-/** Builds the invoice PDF and triggers a browser download. Returns the generated filename. */
-export function downloadInvoicePdf(data: InvoicePdfData): string {
+/** Builds the invoice document without changing billing or payment records. */
+export function createInvoicePdf(data: InvoicePdfData): jsPDF {
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 40;
@@ -100,20 +101,20 @@ export function downloadInvoicePdf(data: InvoicePdfData): string {
 
   // Packing list (per package: weights, CBM, tracking, description, notes)
   const packingRows = data.items
-    .filter((i) => i.package)
-    .map((i) => {
-      const p = i.package!;
+    .flatMap((i) => {
+      const p = i.package;
+      if (!p) return [];
       const desc = [p.description, p.notes ? `Notes: ${p.notes}` : null]
         .filter(Boolean)
         .join(" — ");
-      return [
+      return [[
         p.trackingCode,
         p.externalTracking ?? "—",
         desc || "—",
         p.pieces != null ? String(p.pieces) : "—",
         p.weightKg != null ? p.weightKg.toFixed(2) : "—",
         p.cbm != null ? p.cbm.toFixed(3) : "—",
-      ];
+      ]];
     });
 
   if (packingRows.length) {
@@ -230,8 +231,39 @@ export function downloadInvoicePdf(data: InvoicePdfData): string {
     doc.setTextColor("#333333");
     const wrapped = doc.splitTextToSize(data.notes, pageWidth - margin * 2);
     doc.text(wrapped, margin, cursorY + 16);
+    cursorY += 16 + wrapped.length * 12 + 24;
   }
 
+  // Payment instructions are independent of the recorded payment history.
+  if (cursorY + 210 > doc.internal.pageSize.getHeight() - margin) {
+    doc.addPage();
+    cursorY = margin;
+  }
+  const paymentDetails = BUSINESS.invoicePaymentDetails;
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(11);
+  doc.setTextColor(BRAND_NAVY);
+  doc.text(`Payment details - ${paymentDetails.heading}`, margin, cursorY);
+  autoTable(doc, {
+    startY: cursorY + 12,
+    margin: { left: margin, right: margin, bottom: margin + 30 },
+    head: [["Payment method", "Recipient", "Account / phone number"]],
+    body: paymentDetails.accounts.map((account) => [account.method, account.recipient, account.number]),
+    headStyles: { fillColor: [26, 26, 46], textColor: [255, 255, 255], fontStyle: "bold" },
+    styles: { fontSize: 10, cellPadding: 8 },
+    columnStyles: { 2: { fontStyle: "bold" } },
+  });
+  const paymentEnd = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(9);
+  doc.setTextColor("#333333");
+  doc.text(paymentDetails.reminder, margin, paymentEnd + 18);
+  return doc;
+}
+
+/** Builds the invoice PDF and triggers a browser download. Returns the generated filename. */
+export function downloadInvoicePdf(data: InvoicePdfData): string {
+  const doc = createInvoicePdf(data);
   const filename = `${data.number}.pdf`;
   doc.save(filename);
   return filename;
