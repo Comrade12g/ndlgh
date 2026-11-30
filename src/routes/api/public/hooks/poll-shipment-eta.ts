@@ -53,7 +53,19 @@ export const Route = createFileRoute("/api/public/hooks/poll-shipment-eta")({
 
   server: {
     handlers: {
-      POST: async () => {
+      POST: async ({ request }) => {
+        const { timingSafeEqual } = await import("crypto");
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: tok } = await supabaseAdmin
+          .from("internal_cron_tokens")
+          .select("token")
+          .eq("name", "poll_eta")
+          .maybeSingle();
+        const expected = Buffer.from(tok?.token ?? "");
+        const provided = Buffer.from(request.headers.get("x-cron-token") ?? "");
+        if (!expected.length || expected.length !== provided.length || !timingSafeEqual(expected, provided)) {
+          return new Response("Unauthorized", { status: 401 });
+        }
         const supabaseUrl = process.env.SUPABASE_URL!;
         const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
         const admin = createClient(supabaseUrl, serviceKey, {

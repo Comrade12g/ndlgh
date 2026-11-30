@@ -35,7 +35,9 @@ function normalizeToE164(raw: string): string | null {
 function generateTempPassword(): string {
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
   let pw = "";
-  for (let i = 0; i < 10; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  for (const b of bytes) pw += chars[b % chars.length];
   return pw;
 }
 
@@ -118,6 +120,12 @@ Deno.serve(async (req: Request) => {
         throw new Error("A customer with this phone number already has an account");
       }
 
+      // Resetting an existing customer's password is limited to admins;
+      // other staff should send the customer to "Forgot password".
+      const callerIsAdmin = (callerRoles ?? []).some((r: { role: string }) => r.role === "admin");
+      if (!callerIsAdmin) {
+        throw new Error("This customer already has an account. Ask them to use Forgot password, or ask an admin.");
+      }
       const { error: updateError } = await adminClient.auth.admin.updateUserById(match.id, {
         password: tempPassword,
         email: syntheticEmail,

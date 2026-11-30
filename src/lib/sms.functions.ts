@@ -41,6 +41,22 @@ export const sendSms = createServerFn({ method: "POST" })
     const key = process.env.BULKSMS_API_KEY;
     const sender = process.env.BULKSMS_SENDER_ID || "NDL";
     const to = toBulkSmsPhone(data.phone);
+    if (to) {
+      // Non-admins may only text numbers that belong to a customer or contact record.
+      const { data: isAdmin } = await context.supabase.rpc("has_role", { _user_id: context.userId, _role: "admin" });
+      if (!isAdmin) {
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const local = "0" + to.slice(3);
+        const variants = [to, "+" + to, local];
+        const [{ count: p }, { count: c }] = await Promise.all([
+          supabaseAdmin.from("profiles").select("id", { count: "exact", head: true }).in("phone", variants),
+          supabaseAdmin.from("contacts").select("id", { count: "exact", head: true }).or(
+            variants.map((v) => `phone.eq.${v},whatsapp.eq.${v}`).join(","),
+          ),
+        ]);
+        if (!p && !c) throw new Error("This number isn't linked to a customer or contact");
+      }
+    }
     let code = "1005";
     if (to && key) {
       try {

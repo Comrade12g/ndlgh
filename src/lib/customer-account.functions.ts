@@ -27,7 +27,7 @@ export const updateCustomerPhone = createServerFn({ method: "POST" })
       .eq("phone", e164)
       .neq("id", context.userId)
       .maybeSingle();
-    if (existing) throw new Error("Another account already uses that phone number");
+    if (existing) throw new Error("We couldn't change your phone number. Please contact NDL support.");
 
     const { error: authErr } = await supabaseAdmin.auth.admin.updateUserById(context.userId, {
       email: newEmail,
@@ -36,7 +36,7 @@ export const updateCustomerPhone = createServerFn({ method: "POST" })
       phone_confirm: true,
       user_metadata: { phone: e164 },
     });
-    if (authErr) throw new Error(authErr.message);
+    if (authErr) throw new Error("We couldn't change your phone number. Please contact NDL support.");
 
     const { error: profErr } = await supabaseAdmin
       .from("profiles")

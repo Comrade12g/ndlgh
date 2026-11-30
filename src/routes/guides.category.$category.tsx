@@ -66,7 +66,7 @@ function CategoryPage() {
 
   return (
     <MarketingLayout>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <section className="relative overflow-hidden border-b bg-gradient-to-b from-brand-navy to-[#0d2551] py-14 text-white md:py-18">
         <AnimatedBackdrop />

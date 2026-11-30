@@ -114,7 +114,7 @@ function GuidePost() {
 
   return (
     <MarketingLayout>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <article>
         <header className="border-b bg-gradient-to-b from-brand-navy to-[#0d2551] py-12 text-white md:py-16">

@@ -16,3 +16,5 @@
 - Public container booking validates any supplied session and derives signed-in ownership server-side; guest requests use separate staff-only storage, while staff booking uses authenticated RLS and an explicit staff check.
 - Dashboard CBM totals use paginated RLS-protected package reads and shared cargo-stage calculations, so imported volumes are included without changing billing.
 - Invoice PDF generation separates document creation from browser download and reads payment instructions from BUSINESS, so account details stay centralized and can be verified without modifying billing.
+- Customer password reset sends a one-time SMS code (hashed in password_reset_codes, 15 min, 5 tries); the password changes only when the code is confirmed, so strangers can't lock customers out.
+- has_role/is_staff answer only for the caller (admins and server excepted); JSON-LD built from stored content must escape `<` as \u003c.

@@ -53,7 +53,7 @@ function GuidesIndex() {
 
   return (
     <MarketingLayout>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(itemList).replace(/</g, "\\u003c") }} />
 
       <section className="relative overflow-hidden border-b bg-gradient-to-b from-brand-navy to-[#0d2551] py-16 text-white md:py-20">
         <AnimatedBackdrop />

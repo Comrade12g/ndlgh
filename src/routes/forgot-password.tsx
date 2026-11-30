@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { requestCustomerPasswordReset } from "@/lib/password-reset.functions";
+import { requestCustomerPasswordReset, confirmCustomerPasswordReset } from "@/lib/password-reset.functions";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,6 +31,24 @@ function ForgotPasswordPage() {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState<string | null>(null);
   const requestReset = useServerFn(requestCustomerPasswordReset);
+  const confirmReset = useServerFn(confirmCustomerPasswordReset);
+  const [code, setCode] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [done, setDone] = useState(false);
+
+  async function onConfirm(e: React.FormEvent) {
+    e.preventDefault();
+    if (!submitted) return;
+    setLoading(true);
+    try {
+      await confirmReset({ data: { phone: submitted, code, newPassword } });
+      setDone(true);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -70,8 +88,8 @@ function ForgotPasswordPage() {
             Reset your password
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Enter the phone number on your NDL account. We'll send a temporary password to that
-            number by SMS within a minute.
+            Enter the phone number on your NDL account. We'll send a 6-digit code to that number by
+            SMS within a minute.
           </p>
 
           {!submitted ? (
@@ -97,17 +115,41 @@ function ForgotPasswordPage() {
             </form>
           ) : (
             <div className="mt-6 space-y-4">
-              <div className="rounded-md border bg-muted/40 p-4 text-sm">
-                <div className="font-semibold text-brand-navy">Check your phone</div>
-                <p className="mt-1 text-muted-foreground">
-                  If <span className="font-mono">{submitted}</span> is registered with NDL, an SMS
-                  with a temporary password is on its way. Sign in with it and you'll choose a new
-                  password.
-                </p>
-              </div>
-              <Button asChild className="h-11 w-full bg-brand-orange hover:bg-brand-orange/90">
-                <Link to="/auth" search={{ mode: "signin" } as never}>Go to sign in</Link>
-              </Button>
+              {done ? (
+                <>
+                  <div className="rounded-md border bg-muted/40 p-4 text-sm">
+                    <div className="font-semibold text-brand-navy">Password changed</div>
+                    <p className="mt-1 text-muted-foreground">Sign in with your new password.</p>
+                  </div>
+                  <Button asChild className="h-11 w-full bg-brand-orange hover:bg-brand-orange/90">
+                    <Link to="/auth" search={{ mode: "signin" } as never}>Go to sign in</Link>
+                  </Button>
+                </>
+              ) : (
+                <form onSubmit={onConfirm} className="space-y-4">
+                  <div className="rounded-md border bg-muted/40 p-4 text-sm">
+                    <div className="font-semibold text-brand-navy">Check your phone</div>
+                    <p className="mt-1 text-muted-foreground">
+                      If <span className="font-mono">{submitted}</span> is registered with NDL, an SMS
+                      with a 6-digit code is on its way. Your current password keeps working until you
+                      finish here.
+                    </p>
+                  </div>
+                  <div>
+                    <Label htmlFor="code">Code from SMS</Label>
+                    <Input id="code" inputMode="numeric" maxLength={6} value={code}
+                      onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} required className="h-11" />
+                  </div>
+                  <div>
+                    <Label htmlFor="newPassword">New password</Label>
+                    <Input id="newPassword" type="password" minLength={6} value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)} required className="h-11" />
+                  </div>
+                  <Button type="submit" disabled={loading} className="h-11 w-full bg-brand-orange hover:bg-brand-orange/90">
+                    {loading ? "Saving…" : "Set new password"}
+                  </Button>
+                </form>
+              )}
               <Button onClick={contactSupport} variant="outline" className="h-11 w-full">
                 <MessageCircle className="mr-2 h-5 w-5" /> No SMS? Ask us on WhatsApp
               </Button>
