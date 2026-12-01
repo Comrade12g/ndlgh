@@ -56,7 +56,7 @@ const ROUTE_ROLES: Array<{ prefix: string; roles: readonly string[] }> = [
   { prefix: "/sourcing", roles: ["admin", "sourcing_agent"] },
   { prefix: "/treasury", roles: ["admin", "accountant", "sales_accountant"] },
   { prefix: "/arrivals", roles: ["admin", "ops_warehouse", "customer_service"] },
-  { prefix: "/packages", roles: ["admin", "ops_warehouse", "customer_service"] },
+  { prefix: "/packages", roles: ["admin", "ops_warehouse", "customer_service", "accountant", "sales_accountant"] },
   { prefix: "/shipments", roles: ["admin", "ops_warehouse", "sales", "sales_accountant", "customer_service"] },
   { prefix: "/eta-board", roles: ["admin", "ops_warehouse", "customer_service", "sourcing_agent"] },
   { prefix: "/deliveries", roles: ["admin", "ops_warehouse", "driver", "customer_service"] },
