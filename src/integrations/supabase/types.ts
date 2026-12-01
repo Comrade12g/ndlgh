@@ -27,6 +27,7 @@ export type Database = {
           purchase_order_id: string | null
           transaction_id: string | null
         }
+        ComputedFields: never
         Insert: {
           agent_id: string
           amount: number
@@ -89,6 +90,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           content_html?: string | null
           content_markdown?: string | null
@@ -151,6 +153,7 @@ export type Database = {
           updated_at: string
           whatsapp: string | null
         }
+        ComputedFields: never
         Insert: {
           assigned_to?: string | null
           city?: string | null
@@ -218,6 +221,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cargo_ready_date?: string | null
           code?: string
@@ -288,6 +292,7 @@ export type Database = {
           triggered_by: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           channel?: string
           created_at?: string
@@ -383,6 +388,7 @@ export type Database = {
           status: Database["public"]["Enums"]["delivery_status"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           address_line1: string
           address_line2?: string | null
@@ -446,6 +452,7 @@ export type Database = {
           delivery_id: string
           package_id: string
         }
+        ComputedFields: never
         Insert: {
           delivery_id: string
           package_id: string
@@ -479,6 +486,7 @@ export type Database = {
           rows_synced: number | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           error?: string | null
@@ -504,6 +512,7 @@ export type Database = {
           id: string
           rate_to_ghs: number
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -537,6 +546,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           category: string
@@ -587,6 +597,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cargo_ready_date?: string | null
           code?: string
@@ -641,35 +652,36 @@ export type Database = {
           created_at: string
           created_by: string | null
           description: string
-          faqs: Json
+          faqs: NonNullable<Json>
           id: string
           image: string
           image_alt: string
-          intro: Json
-          keywords: Json
+          intro: NonNullable<Json>
+          keywords: NonNullable<Json>
           published_at: string | null
           read_minutes: number
-          sections: Json
+          sections: NonNullable<Json>
           seo_title: string
           slug: string
           status: string
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
           created_by?: string | null
           description?: string
-          faqs?: Json
+          faqs?: NonNullable<Json>
           id?: string
           image?: string
           image_alt?: string
-          intro?: Json
-          keywords?: Json
+          intro?: NonNullable<Json>
+          keywords?: NonNullable<Json>
           published_at?: string | null
           read_minutes?: number
-          sections?: Json
+          sections?: NonNullable<Json>
           seo_title?: string
           slug: string
           status?: string
@@ -681,15 +693,15 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           description?: string
-          faqs?: Json
+          faqs?: NonNullable<Json>
           id?: string
           image?: string
           image_alt?: string
-          intro?: Json
-          keywords?: Json
+          intro?: NonNullable<Json>
+          keywords?: NonNullable<Json>
           published_at?: string | null
           read_minutes?: number
-          sections?: Json
+          sections?: NonNullable<Json>
           seo_title?: string
           slug?: string
           status?: string
@@ -704,6 +716,7 @@ export type Database = {
           name: string
           token: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           name: string
@@ -738,6 +751,7 @@ export type Database = {
           whatsapp_sent_at: string | null
           whatsapp_status: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email?: string | null
@@ -794,6 +808,7 @@ export type Database = {
           unit: string | null
           unit_price: number
         }
+        ComputedFields: never
         Insert: {
           amount?: number
           created_at?: string
@@ -854,6 +869,7 @@ export type Database = {
           total: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           amount_paid?: number
           created_at?: string
@@ -930,6 +946,7 @@ export type Database = {
           source_path: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -982,7 +999,14 @@ export type Database = {
           warehouse_code: string | null
           weight_kg: number
           width_cm: number | null
+          price_package_line: {
+            amount: number
+            qty: number
+            unit: string
+            unit_price: number
+          } | null
         }
+        ComputedFields: "price_package_line"
         Insert: {
           air_category?: string | null
           cbm?: number
@@ -1073,6 +1097,7 @@ export type Database = {
           used_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           code_hash: string
@@ -1107,6 +1132,7 @@ export type Database = {
           received_by: string | null
           reference: string | null
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -1161,6 +1187,7 @@ export type Database = {
           shipping_mark: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           default_origin?: string | null
@@ -1205,6 +1232,7 @@ export type Database = {
           supplier_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           code?: string
@@ -1287,6 +1315,7 @@ export type Database = {
           unit: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -1334,6 +1363,36 @@ export type Database = {
           },
         ]
       }
+      sales_referrals: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          sales_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          sales_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          sales_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sales_referrals_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       service_requests: {
         Row: {
           approximate_amount_or_budget: string | null
@@ -1351,6 +1410,7 @@ export type Database = {
           supplier_location: string | null
           what_to_buy_or_pay_for: string | null
         }
+        ComputedFields: never
         Insert: {
           approximate_amount_or_budget?: string | null
           consent_to_contact: boolean
@@ -1394,6 +1454,7 @@ export type Database = {
           id: string
           standard_milestone: Database["public"]["Enums"]["shipment_milestone"]
         }
+        ComputedFields: never
         Insert: {
           carrier: string
           carrier_status_code: string
@@ -1418,6 +1479,7 @@ export type Database = {
           package_id: string
           shipment_id: string
         }
+        ComputedFields: never
         Insert: {
           added_at?: string
           package_id: string
@@ -1478,6 +1540,7 @@ export type Database = {
           updated_at: string
           vessel_or_flight: string | null
         }
+        ComputedFields: never
         Insert: {
           actual_arrival?: string | null
           actual_departure?: string | null
@@ -1575,6 +1638,7 @@ export type Database = {
           title: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           assigned_agent?: string | null
           budget_amount?: number | null
@@ -1630,6 +1694,7 @@ export type Database = {
           updated_at: string
           wechat: string | null
         }
+        ComputedFields: never
         Insert: {
           city?: string | null
           contact_name?: string | null
@@ -1681,6 +1746,7 @@ export type Database = {
           supplier_id: string | null
           txn_type: Database["public"]["Enums"]["txn_type"]
         }
+        ComputedFields: never
         Insert: {
           agent_id?: string | null
           amount: number
@@ -1766,6 +1832,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -1797,6 +1864,7 @@ export type Database = {
           receiving_hours: string | null
           sort_order: number
         }
+        ComputedFields: never
         Insert: {
           address?: string | null
           address_local?: string | null
@@ -1848,8 +1916,11 @@ export type Database = {
         Args: { _shipment_id: string }
         Returns: string
       }
-      generate_ndl_cn_ref: { Args: never; Returns: string }
-      generate_shipping_mark: { Args: never; Returns: string }
+      generate_ndl_cn_ref: { Args: Record<PropertyKey, never>; Returns: string }
+      generate_shipping_mark: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       get_my_container_booking: {
         Args: { _code: string }
         Returns: {
@@ -1875,7 +1946,7 @@ export type Database = {
         }[]
       }
       get_my_ocean_shipments: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           current_eta: string
           current_milestone: Database["public"]["Enums"]["shipment_milestone"]
@@ -1912,6 +1983,20 @@ export type Database = {
           weight_kg: number
         }[]
       }
+      get_sales_commission: {
+        Args: { _sales_id?: string }
+        Returns: {
+          commission_usd: number
+          customer_id: string
+          customer_name: string
+          joined_at: string
+          sales_id: string
+          sales_name: string
+          shipped_cbm: number
+          shipped_parcels: number
+          shipping_mark: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -1937,7 +2022,12 @@ export type Database = {
       }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
       price_package_line: {
-        Args: { _pkg: Database["public"]["Tables"]["packages"]["Row"] }
+        Args: {
+          _pkg: Omit<
+            Database["public"]["Tables"]["packages"]["Row"],
+            Database["public"]["Tables"]["packages"]["ComputedFields"]
+          >
+        }
         Returns: {
           amount: number
           qty: number

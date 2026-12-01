@@ -156,6 +156,17 @@ Deno.serve(async (req: Request) => {
       .eq("id", userId!)
       .maybeSingle();
 
+    // Credit new customers to the sales person who registered them.
+    const callerIsSales = (callerRoles ?? []).some((r: { role: string }) =>
+      r.role === "sales" || r.role === "sales_accountant",
+    );
+    if (callerIsSales && !reused) {
+      await adminClient.from("sales_referrals").upsert(
+        { customer_id: userId, sales_id: callerData.user.id, created_by: callerData.user.id },
+        { onConflict: "customer_id", ignoreDuplicates: true },
+      );
+    }
+
     const { data: inviterProfile } = await adminClient
       .from("profiles")
       .select("full_name")

@@ -18,3 +18,4 @@
 - Invoice PDF generation separates document creation from browser download and reads payment instructions from BUSINESS, so account details stay centralized and can be verified without modifying billing.
 - Customer password reset sends a one-time SMS code (hashed in password_reset_codes, 15 min, 5 tries); the password changes only when the code is confirmed, so strangers can't lock customers out.
 - has_role/is_staff answer only for the caller (admins and server excepted); JSON-LD built from stored content must escape `<` as \u003c.
+- Sales commission: customers are credited via sales_referrals when a sales role creates them; get_sales_commission computes $5 per parcel shipped (loaded or later) so payouts derive from package status, not stored totals.

@@ -41,6 +41,7 @@ import { Route as AuthenticatedInvoicesRouteImport } from './routes/_authenticat
 import { Route as AuthenticatedPackagesRouteImport } from './routes/_authenticated/packages'
 import { Route as AuthenticatedRatesRouteImport } from './routes/_authenticated/rates'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
+import { Route as AuthenticatedSalesCommissionRouteImport } from './routes/_authenticated/sales-commission'
 import { Route as AuthenticatedServiceRequestsRouteImport } from './routes/_authenticated/service-requests'
 import { Route as AuthenticatedShipmentsRouteImport } from './routes/_authenticated/shipments'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
@@ -224,6 +225,12 @@ const AuthenticatedReportsRoute = AuthenticatedReportsRouteImport.update({
   path: '/reports',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedSalesCommissionRoute =
+  AuthenticatedSalesCommissionRouteImport.update({
+    id: '/sales-commission',
+    path: '/sales-commission',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const AuthenticatedServiceRequestsRoute =
   AuthenticatedServiceRequestsRouteImport.update({
     id: '/service-requests',
@@ -380,6 +387,7 @@ export interface FileRoutesByFullPath {
   '/packages': typeof AuthenticatedPackagesRoute
   '/rates': typeof AuthenticatedRatesRoute
   '/reports': typeof AuthenticatedReportsRoute
+  '/sales-commission': typeof AuthenticatedSalesCommissionRoute
   '/service-requests': typeof AuthenticatedServiceRequestsRoute
   '/shipments': typeof AuthenticatedShipmentsRoute
   '/support': typeof AuthenticatedSupportRoute
@@ -436,6 +444,7 @@ export interface FileRoutesByTo {
   '/packages': typeof AuthenticatedPackagesRoute
   '/rates': typeof AuthenticatedRatesRoute
   '/reports': typeof AuthenticatedReportsRoute
+  '/sales-commission': typeof AuthenticatedSalesCommissionRoute
   '/service-requests': typeof AuthenticatedServiceRequestsRoute
   '/shipments': typeof AuthenticatedShipmentsRoute
   '/support': typeof AuthenticatedSupportRoute
@@ -494,6 +503,7 @@ export interface FileRoutesById {
   '/_authenticated/packages': typeof AuthenticatedPackagesRoute
   '/_authenticated/rates': typeof AuthenticatedRatesRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
+  '/_authenticated/sales-commission': typeof AuthenticatedSalesCommissionRoute
   '/_authenticated/service-requests': typeof AuthenticatedServiceRequestsRoute
   '/_authenticated/shipments': typeof AuthenticatedShipmentsRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
@@ -552,6 +562,7 @@ export interface FileRouteTypes {
     | '/packages'
     | '/rates'
     | '/reports'
+    | '/sales-commission'
     | '/service-requests'
     | '/shipments'
     | '/support'
@@ -608,6 +619,7 @@ export interface FileRouteTypes {
     | '/packages'
     | '/rates'
     | '/reports'
+    | '/sales-commission'
     | '/service-requests'
     | '/shipments'
     | '/support'
@@ -665,6 +677,7 @@ export interface FileRouteTypes {
     | '/_authenticated/packages'
     | '/_authenticated/rates'
     | '/_authenticated/reports'
+    | '/_authenticated/sales-commission'
     | '/_authenticated/service-requests'
     | '/_authenticated/shipments'
     | '/_authenticated/support'
@@ -953,6 +966,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedReportsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/sales-commission': {
+      id: '/_authenticated/sales-commission'
+      path: '/sales-commission'
+      fullPath: '/sales-commission'
+      preLoaderRoute: typeof AuthenticatedSalesCommissionRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/service-requests': {
       id: '/_authenticated/service-requests'
       path: '/service-requests'
@@ -1128,6 +1148,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedPackagesRoute: typeof AuthenticatedPackagesRoute
   AuthenticatedRatesRoute: typeof AuthenticatedRatesRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
+  AuthenticatedSalesCommissionRoute: typeof AuthenticatedSalesCommissionRoute
   AuthenticatedServiceRequestsRoute: typeof AuthenticatedServiceRequestsRoute
   AuthenticatedShipmentsRoute: typeof AuthenticatedShipmentsRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
@@ -1152,6 +1173,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedPackagesRoute: AuthenticatedPackagesRoute,
   AuthenticatedRatesRoute: AuthenticatedRatesRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
+  AuthenticatedSalesCommissionRoute: AuthenticatedSalesCommissionRoute,
   AuthenticatedServiceRequestsRoute: AuthenticatedServiceRequestsRoute,
   AuthenticatedShipmentsRoute: AuthenticatedShipmentsRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,

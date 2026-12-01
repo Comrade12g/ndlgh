@@ -62,6 +62,7 @@ const ROUTE_ROLES: Array<{ prefix: string; roles: readonly string[] }> = [
   { prefix: "/deliveries", roles: ["admin", "ops_warehouse", "driver", "customer_service"] },
   { prefix: "/invoices", roles: ["admin", "accountant", "sales", "sales_accountant"] },
   { prefix: "/rates", roles: ["admin", "accountant", "sales", "sales_accountant"] },
+  { prefix: "/sales-commission", roles: ["admin", "sales", "sales_accountant"] },
   { prefix: "/reports", roles: ["admin", "accountant", "sales_accountant"] },
 ];
 
@@ -127,6 +128,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
     items: [
       { to: "/crm/contacts", label: "CRM", icon: Users, roles: ["admin", "sales", "sales_accountant", "customer_service", "sourcing_agent"] },
       { to: "/support", label: "Customer Service", icon: Headphones, roles: ["admin", "customer_service"] },
+      { to: "/sales-commission", label: "My customers & commission", icon: BarChart3, roles: ["admin", "sales", "sales_accountant"] },
       { to: "/service-requests", label: "China requests", icon: ShoppingBag, roles: ["admin", "sourcing_agent", "sales", "customer_service", "sales_accountant"] },
       { to: "/sourcing/pos", label: "Sourcing", icon: ShoppingBag, roles: ["admin", "sourcing_agent"] },
     ],
