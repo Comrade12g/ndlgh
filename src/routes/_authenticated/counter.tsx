@@ -25,6 +25,15 @@ type Method = "mobile_money" | "cash" | "bank" | "card";
 
 function CounterPage() {
   const qc = useQueryClient();
+  const { data: canTakePayment = false } = useQuery({
+    queryKey: ["counter-can-pay"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return false;
+      const { data } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
+      return (data ?? []).some((r) => ["admin", "accountant", "sales_accountant"].includes(r.role));
+    },
+  });
   const inputRef = useRef<HTMLInputElement>(null);
   const [term, setTerm] = useState("");
   const [query, setQuery] = useState("");
@@ -329,9 +338,15 @@ function CounterPage() {
                   </SelectContent>
                 </Select>
                 <Input placeholder="MoMo / bank reference (optional)" value={reference} onChange={(e) => setReference(e.target.value)} aria-label="Reference" />
-                <Button className="w-full" disabled={!invoices.length || pay.isPending} onClick={() => pay.mutate()}>
-                  <Wallet className="mr-2 h-4 w-4" /> Record payment
-                </Button>
+                {canTakePayment ? (
+                  <Button className="w-full" disabled={!invoices.length || pay.isPending} onClick={() => pay.mutate()}>
+                    <Wallet className="mr-2 h-4 w-4" /> Record payment
+                  </Button>
+                ) : (
+                  <p className="rounded-md bg-muted p-3 text-sm text-muted-foreground">
+                    Only an accountant or admin can record payments. Ask them to confirm this payment.
+                  </p>
+                )}
                 <Button variant="ghost" className="w-full" onClick={() => printGatePass(Array.from(selected))} disabled={!selected.size}>
                   <Printer className="mr-2 h-4 w-4" /> Preview gate pass
                 </Button>
