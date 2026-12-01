@@ -71,6 +71,13 @@
       "when": 1796120617448,
       "tag": "0009_sales_referrals",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796120871108,
+      "tag": "0010_sales_commission_per_cbm",
+      "breakpoints": true
     }
   ]
 }

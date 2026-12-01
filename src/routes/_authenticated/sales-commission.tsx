@@ -45,7 +45,7 @@ function SalesCommissionPage() {
       <div>
         <h1 className="text-2xl font-bold">{isAdmin ? "Sales commission" : "My customers & commission"}</h1>
         <p className="text-sm text-muted-foreground">
-          Customers you register are credited to you. You earn $5 for every parcel shipped from China.
+          Customers you register are credited to you. You earn $5 for every CBM (cubic meter) your customers ship from China.
         </p>
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
