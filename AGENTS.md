@@ -19,3 +19,4 @@
 - Customer password reset sends a one-time SMS code (hashed in password_reset_codes, 15 min, 5 tries); the password changes only when the code is confirmed, so strangers can't lock customers out.
 - has_role/is_staff answer only for the caller (admins and server excepted); JSON-LD built from stored content must escape `<` as \u003c.
 - Sales commission: customers are credited via sales_referrals when a sales role creates them; get_sales_commission computes $5 per CBM shipped (parcels loaded or later) so payouts derive from package status, not stored totals.
+- Invoices are USD-only, enforced by a DB trigger (fn_invoice_usd_only); auto drafts stay editable in the invoice dialog until staff issue them.

@@ -78,6 +78,13 @@
       "when": 1796120871108,
       "tag": "0010_sales_commission_per_cbm",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796252277756,
+      "tag": "0011_invoices_usd_only",
+      "breakpoints": true
     }
   ]
 }

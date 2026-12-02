@@ -426,7 +426,7 @@ function FreightSuggestions({
 function NewInvoiceDialog({ onDone }: { onDone: (id: string) => void }) {
   const [customerId, setCustomerId] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
-  const [currency, setCurrency] = useState("GHS");
+  const [currency, setCurrency] = useState("USD");
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
   const [items, setItems] = useState<LineItem[]>([{ description: "", qty: 1, unit_price: 0 }]);
@@ -580,9 +580,7 @@ function NewInvoiceDialog({ onDone }: { onDone: (id: string) => void }) {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="GHS">GHS</SelectItem>
                 <SelectItem value="USD">USD</SelectItem>
-                <SelectItem value="CNY">CNY</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -734,7 +732,11 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
 
   const setStatus = useMutation({
     mutationFn: async (status: InvoiceStatus) => {
-      const { error } = await supabase.from("invoices").update({ status }).eq("id", id);
+      const patch =
+        status === "sent"
+          ? { status, issue_date: new Date().toISOString().slice(0, 10) }
+          : { status };
+      const { error } = await supabase.from("invoices").update(patch).eq("id", id);
       if (error) throw error;
     },
     onSuccess: () => {
@@ -831,13 +833,30 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
           </div>
         </div>
 
+        {invoice.status === "draft" ? (
+          <DraftItemsEditor
+            invoiceId={id}
+            currency={invoice.currency}
+            items={(items ?? []).map((it) => ({
+              id: it.id,
+              description: it.description,
+              qty: Number(it.qty),
+              unit_price: Number(it.unit_price),
+            }))}
+            onSaved={() => {
+              qc.invalidateQueries({ queryKey: ["invoice-items", id] });
+              qc.invalidateQueries({ queryKey: ["invoice-detail", id] });
+              onChanged();
+            }}
+          />
+        ) : (
         <div>
           <div className="mb-2 text-xs uppercase tracking-wider text-muted-foreground">
             Line items
           </div>
           <div className="rounded-md border">
             {items?.map((it) => (
-              <div
+                <div
                 key={it.id}
                 className="flex items-center justify-between border-b px-3 py-2 text-sm last:border-b-0"
               >
@@ -851,6 +870,7 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
             ))}
           </div>
         </div>
+        )}
 
         <div className="grid grid-cols-3 gap-3 rounded-md bg-muted p-3 text-sm">
           <div>
@@ -901,7 +921,7 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
           <div className="flex flex-wrap gap-2">
             {invoice.status === "draft" && (
               <Button size="sm" variant="outline" onClick={() => setStatus.mutate("sent")}>
-                Mark as sent
+                Issue invoice
               </Button>
             )}
             {invoice.status !== "void" && invoice.status !== "paid" && (
@@ -1149,5 +1169,133 @@ function RecordPaymentDialog({
         </DialogFooter>
       </form>
     </DialogContent>
+  );
+}
+
+type DraftLine = { id?: string; description: string; qty: number; unit_price: number };
+
+function DraftItemsEditor({
+  invoiceId,
+  currency,
+  items,
+  onSaved,
+}: {
+  invoiceId: string;
+  currency: string;
+  items: DraftLine[];
+  onSaved: () => void;
+}) {
+  const [lines, setLines] = useState<DraftLine[] | null>(null);
+  const rows = lines ?? items;
+  const removed = items.filter((o) => o.id && !rows.some((r) => r.id === o.id));
+  const total = rows.reduce((t, r) => t + r.qty * r.unit_price, 0);
+
+  function update(idx: number, patch: Partial<DraftLine>) {
+    setLines(rows.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
+  }
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const valid = rows.filter((r) => r.description.trim());
+      for (const r of removed) {
+        const { error } = await supabase.from("invoice_items").delete().eq("id", r.id!);
+        if (error) throw error;
+      }
+      for (const r of valid) {
+        const row = {
+          description: r.description,
+          qty: r.qty,
+          unit_price: r.unit_price,
+          amount: Math.round(r.qty * r.unit_price * 100) / 100,
+        };
+        const { error } = r.id
+          ? await supabase.from("invoice_items").update(row).eq("id", r.id)
+          : await supabase.from("invoice_items").insert({ ...row, invoice_id: invoiceId });
+        if (error) throw error;
+      }
+      const sum = Math.round(valid.reduce((t, r) => t + r.qty * r.unit_price, 0) * 100) / 100;
+      const { error } = await supabase
+        .from("invoices")
+        .update({ subtotal: sum, total: sum })
+        .eq("id", invoiceId);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Draft saved");
+      setLines(null);
+      onSaved();
+    },
+    onError: (e) => toast.error(getErrorMessage(e)),
+  });
+
+  return (
+    <div className="grid gap-2">
+      <div className="flex items-center justify-between">
+        <div className="text-xs uppercase tracking-wider text-muted-foreground">
+          Line items (draft — edit before issuing)
+        </div>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          onClick={() => setLines([...rows, { description: "", qty: 1, unit_price: 0 }])}
+        >
+          <Plus className="mr-1 h-3 w-3" /> Add line
+        </Button>
+      </div>
+      <div className="grid grid-cols-12 gap-2 text-xs text-muted-foreground">
+        <span className="col-span-6">Description</span>
+        <span className="col-span-2">Qty / CBM</span>
+        <span className="col-span-3">Rate ({currency})</span>
+      </div>
+      {rows.map((r, idx) => (
+        <div key={r.id ?? `new-${idx}`} className="grid grid-cols-12 gap-2">
+          <Input
+            className="col-span-6"
+            aria-label="Description"
+            value={r.description}
+            onChange={(e) => update(idx, { description: e.target.value })}
+          />
+          <Input
+            className="col-span-2"
+            type="number"
+            step="0.001"
+            aria-label="Quantity"
+            value={r.qty}
+            onChange={(e) => update(idx, { qty: Number(e.target.value) })}
+          />
+          <Input
+            className="col-span-3"
+            type="number"
+            step="0.01"
+            aria-label="Rate"
+            value={r.unit_price}
+            onChange={(e) => update(idx, { unit_price: Number(e.target.value) })}
+          />
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            className="col-span-1"
+            aria-label="Remove line"
+            onClick={() => setLines(rows.filter((_, i) => i !== idx))}
+          >
+            <Trash2 className="h-4 w-4 text-red-600" />
+          </Button>
+        </div>
+      ))}
+      <div className="flex items-center justify-between">
+        <span className="text-sm">
+          New total: <b>{currency} {total.toFixed(2)}</b>
+        </span>
+        <Button
+          size="sm"
+          disabled={!lines || save.isPending}
+          onClick={() => save.mutate()}
+        >
+          {save.isPending ? "Saving…" : "Save changes"}
+        </Button>
+      </div>
+    </div>
   );
 }
