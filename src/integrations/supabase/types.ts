@@ -133,6 +133,49 @@ export type Database = {
         }
         Relationships: []
       }
+      cargo_releases: {
+        Row: {
+          customer_id: string | null
+          id: string
+          package_ids: string[]
+          released_at: string
+          released_by: string
+          shipment_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          customer_id?: string | null
+          id?: string
+          package_ids: string[]
+          released_at?: string
+          released_by: string
+          shipment_id?: string | null
+        }
+        Update: {
+          customer_id?: string | null
+          id?: string
+          package_ids?: string[]
+          released_at?: string
+          released_by?: string
+          shipment_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cargo_releases_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cargo_releases_shipment_id_fkey"
+            columns: ["shipment_id"]
+            isOneToOne: false
+            referencedRelation: "shipments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       contacts: {
         Row: {
           assigned_to: string | null
@@ -851,6 +894,8 @@ export type Database = {
       invoices: {
         Row: {
           amount_paid: number
+          billing_review_reason: string | null
+          billing_version: number
           created_at: string
           created_by: string | null
           currency: string
@@ -872,6 +917,8 @@ export type Database = {
         ComputedFields: never
         Insert: {
           amount_paid?: number
+          billing_review_reason?: string | null
+          billing_version?: number
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -892,6 +939,8 @@ export type Database = {
         }
         Update: {
           amount_paid?: number
+          billing_review_reason?: string | null
+          billing_version?: number
           created_at?: string
           created_by?: string | null
           currency?: string
@@ -1534,6 +1583,7 @@ export type Database = {
           original_eta: string | null
           port_of_discharge: string | null
           port_of_loading: string | null
+          seal_no: string | null
           status: Database["public"]["Enums"]["shipment_status"]
           total_cbm: number
           total_weight_kg: number
@@ -1567,6 +1617,7 @@ export type Database = {
           original_eta?: string | null
           port_of_discharge?: string | null
           port_of_loading?: string | null
+          seal_no?: string | null
           status?: Database["public"]["Enums"]["shipment_status"]
           total_cbm?: number
           total_weight_kg?: number
@@ -1599,6 +1650,7 @@ export type Database = {
           original_eta?: string | null
           port_of_discharge?: string | null
           port_of_loading?: string | null
+          seal_no?: string | null
           status?: Database["public"]["Enums"]["shipment_status"]
           total_cbm?: number
           total_weight_kg?: number
@@ -1908,6 +1960,16 @@ export type Database = {
         Args: { _mark: string; _user_id: string }
         Returns: string
       }
+      create_manual_invoice_draft: {
+        Args: {
+          _customer_id: string
+          _due_date?: string
+          _lines: Json
+          _notes?: string
+          _shipment_id?: string
+        }
+        Returns: string
+      }
       fn_autoinvoice_package_manual: {
         Args: { _package_id: string }
         Returns: undefined
@@ -2021,6 +2083,10 @@ export type Database = {
         }[]
       }
       is_staff: { Args: { _user_id: string }; Returns: boolean }
+      prepare_container_invoices: {
+        Args: { _shipment_id: string }
+        Returns: string[]
+      }
       price_package_line: {
         Args: {
           _pkg: Omit<
@@ -2037,6 +2103,35 @@ export type Database = {
       }
       recompute_invoice_totals: {
         Args: { _invoice_id: string }
+        Returns: undefined
+      }
+      record_invoice_payment: {
+        Args: {
+          _amount: number
+          _invoice_id: string
+          _method: Database["public"]["Enums"]["payment_method"]
+          _notes?: string
+          _reference?: string
+          _request_id?: string
+        }
+        Returns: string
+      }
+      release_container_cargo: {
+        Args: {
+          _customer_id: string
+          _package_ids: string[]
+          _shipment_id: string
+        }
+        Returns: string
+      }
+      save_invoice_draft: {
+        Args: {
+          _due_date?: string
+          _invoice_id: string
+          _lines: Json
+          _notes?: string
+          _shipment_id?: string
+        }
         Returns: undefined
       }
     }

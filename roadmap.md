@@ -44,3 +44,10 @@
 
 ## Arrival list (Nov 2026)
 - [x] Accra arrival list upload/paste updates customer portal, optional SMS, no auto invoices
+
+## Container billing and portal (Dec 2026)
+- [ ] Container-scoped editable USD drafts, safe legacy review and issue validation
+- [ ] Voyage details in invoices and PDF; shipment manifest and customer billing list
+- [ ] Shipment-focused portal with cargo, issued invoices, PDF and receipts
+- [ ] Atomic invoice payments and container-specific paid-cargo release
+- [ ] Verify rules, signed-in screens and small-screen layout

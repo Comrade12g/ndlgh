@@ -85,6 +85,20 @@
       "when": 1796252277756,
       "tag": "0011_invoices_usd_only",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796253137897,
+      "tag": "0012_container_scoped_billing",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796253169985,
+      "tag": "0013_atomic_draft_editing",
+      "breakpoints": true
     }
   ]
 }
