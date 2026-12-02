@@ -1,4 +1,4 @@
-import { printReceipt, type ReceiptLine } from "@/lib/print-receipt";
+import { printReceipt } from "@/lib/print-receipt";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -13,12 +13,13 @@ import { Search, Wallet, PackageCheck, Printer, Ship, Warehouse, MessageCircle }
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
 import { sanitizePostgrestTerm } from "@/lib/utils";
+import { canReleaseCargo, groupCargoByShipment, isIssuedInvoice } from "@/lib/container-billing";
 import { AT_GHANA, IN_TRANSIT, AT_CHINA, outstanding } from "@/lib/cargo-math";
 import { openWhatsApp } from "@/lib/whatsapp";
 import { PrintStatementMenu } from "@/components/ops/PrintStatementMenu";
 
 export const Route = createFileRoute("/_authenticated/counter")({
-  head: () => ({ meta: [{ title: "Front counter | NDL Ops" }, { name: "robots", content: "noindex" }] }),
+  head: () => ({ meta: [{ title: "Container release counter | NDL Ops" }, { name: "description", content: "Record container invoice payments and release paid NDL cargo." }, { property: "og:title", content: "Container release counter | NDL Ops" }, { property: "og:description", content: "Container-specific payment and cargo collection." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex" }] }),
   component: CounterPage,
 });
 
@@ -43,6 +44,9 @@ function CounterPage() {
   const [method, setMethod] = useState<Method>("mobile_money");
   const [reference, setReference] = useState("");
   const [payAmount, setPayAmount] = useState("");
+  const [containerId, setContainerId] = useState("all");
+  const [paymentInvoiceId, setPaymentInvoiceId] = useState("");
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID());
 
   useEffect(() => inputRef.current?.focus(), []);
 
@@ -68,7 +72,8 @@ function CounterPage() {
     queryKey: ["counter-file", customerId],
     enabled: !!customerId,
     queryFn: async () => {
-      const id = customerId!;
+      const id = customerId;
+      if (!id) throw new Error("Select customer");
       const [p, pk, inv] = await Promise.all([
         supabase.from("profiles").select("id, full_name, phone, shipping_mark").eq("id", id).single(),
         supabase
@@ -79,21 +84,36 @@ function CounterPage() {
           .order("received_at", { ascending: false }),
         supabase
           .from("invoices")
-          .select("id, number, currency, total, amount_paid, status, issue_date")
+          .select("id, number, currency, total, amount_paid, status, issue_date, shipment_id, is_consolidated, billing_review_reason")
           .eq("customer_id", id)
-          .not("status", "in", "(paid,void,draft)")
+          .eq("is_consolidated", false)
+          .neq("status", "void")
           .order("issue_date"),
       ]);
       if (p.error) throw p.error;
-      return { profile: p.data, packages: pk.data ?? [], invoices: inv.data ?? [] };
+      if (pk.error) throw pk.error;
+      if (inv.error) throw inv.error;
+      const [links, items] = await Promise.all([
+        supabase.from("shipment_packages").select("package_id,shipment_id,packages!inner(customer_id)").eq("packages.customer_id", id),
+        inv.data?.length ? supabase.from("invoice_items").select("invoice_id,package_id").in("invoice_id", inv.data.map((i) => i.id)) : Promise.resolve({ data: [], error: null }),
+      ]);
+      if (links.error) throw links.error;
+      if (items.error) throw items.error;
+      const ids = [...new Set((links.data ?? []).map((l) => l.shipment_id))];
+      const shipments = ids.length ? await supabase.from("shipments").select("id,code,container_no,status").in("id", ids) : { data: [], error: null };
+      if (shipments.error) throw shipments.error;
+      return { profile: p.data, packages: pk.data ?? [], invoices: inv.data ?? [], links: links.data ?? [], items: items.data ?? [], shipments: shipments.data ?? [] };
     },
   });
 
   const packages = file?.packages ?? [];
-  const atGhana = packages.filter((p) => (AT_GHANA as readonly string[]).includes(p.status));
+  const groups = groupCargoByShipment(packages, file?.links ?? []);
+  const scopedPackages = containerId === "all" ? packages : groups.get(containerId) ?? [];
+  const atGhana = scopedPackages.filter((p) => (AT_GHANA as readonly string[]).includes(p.status));
   const transit = packages.filter((p) => (IN_TRANSIT as readonly string[]).includes(p.status));
   const china = packages.filter((p) => (AT_CHINA as readonly string[]).includes(p.status));
-  const invoices = file?.invoices ?? [];
+  const invoices = (file?.invoices ?? []).filter((i) => isIssuedInvoice(i) && i.status !== "paid" && (containerId === "all" || i.shipment_id === containerId));
+  const eligible = (pid: string) => containerId !== "all" && canReleaseCargo(pid, containerId, file?.invoices ?? [], file?.items ?? [], file?.links ?? []);
   const balances = invoices.reduce<Record<string, number>>((acc, i) => {
     acc[i.currency] = (acc[i.currency] ?? 0) + outstanding(i.total, i.amount_paid);
     return acc;
@@ -102,73 +122,26 @@ function CounterPage() {
   const cbmGh = atGhana.reduce((s, p) => s + Number(p.cbm), 0);
 
   useEffect(() => {
-    setSelected(new Set(atGhana.map((p) => p.id)));
+    setSelected(new Set(atGhana.filter((p) => eligible(p.id)).map((p) => p.id)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [file]);
+  }, [file, containerId]);
 
   const pay = useMutation({
     mutationFn: async () => {
-      let remaining = Number(payAmount);
-      if (!remaining || remaining <= 0) throw new Error("Enter amount received");
-      const { data: u } = await supabase.auth.getUser();
-      const lines: ReceiptLine[] = [];
-      // Apply payment to oldest open invoices first.
-      for (const inv of invoices) {
-        if (remaining <= 0) break;
-        const due = outstanding(inv.total, inv.amount_paid);
-        if (due <= 0) continue;
-        const amt = Math.min(due, remaining);
-        remaining -= amt;
-        const { error } = await supabase.from("payments").insert({
-          invoice_id: inv.id,
-          customer_id: customerId,
-          amount: amt,
-          currency: inv.currency,
-          method,
-          reference: reference || null,
-          received_by: u.user?.id,
-        });
-        if (error) throw error;
-        lines.push({ invoice: inv.number ?? "Invoice", amount: amt, currency: inv.currency });
-        const paid = Number(inv.amount_paid) + amt;
-        await supabase
-          .from("invoices")
-          .update({ amount_paid: paid, status: paid >= Number(inv.total) ? "paid" : "partial" })
-          .eq("id", inv.id);
-        await supabase.from("transactions").insert({
-          txn_type: "customer_receipt",
-          direction: "credit",
-          amount: amt,
-          currency: inv.currency,
-          customer_id: customerId,
-          invoice_id: inv.id,
-          reference: reference || null,
-          created_by: u.user?.id,
-        });
-      }
-      return lines;
+      const amount = Number(payAmount);
+      const inv = invoices.find((i) => i.id === paymentInvoiceId);
+      if (!inv) throw new Error("Choose an invoice");
+      const { data: receiptId, error } = await supabase.rpc("record_invoice_payment", { _invoice_id: inv.id, _amount: amount, _method: method, ... (reference ? { _reference: reference } : {}), _request_id: requestId });
+      if (error) throw error;
+      return { receiptId, inv, amount };
     },
-    onSuccess: (lines) => {
+    onSuccess: ({ receiptId, inv, amount }) => {
       toast.success("Payment recorded");
       const prof = file?.profile;
-      const left = invoices.reduce<Record<string, number>>((a, i) => {
-        const got = lines.filter((l) => l.invoice === i.number).reduce((s, l) => s + l.amount, 0);
-        a[i.currency] = (a[i.currency] ?? 0) + Math.max(0, outstanding(i.total, i.amount_paid) - got);
-        return a;
-      }, {});
-      printReceipt({
-        receiptNo: `RCT-${Date.now().toString().slice(-8)}`,
-        date: new Date().toLocaleString(),
-        customerName: prof?.full_name ?? "Customer",
-        mark: prof?.shipping_mark ?? null,
-        method,
-        reference: reference || null,
-        lines,
-        balance: Object.entries(left).filter(([, v]) => v > 0).map(([c, v]) => `${c} ${v.toFixed(2)}`).join(", ") || null,
-      });
-      setPayAmount("");
-      setReference("");
+      printReceipt({ receiptNo: `RCT-${(receiptId ?? requestId).slice(0,8).toUpperCase()}`, date: new Date().toLocaleString(), customerName: prof?.full_name ?? "Customer", mark: prof?.shipping_mark ?? null, method, reference: reference || null, lines: [{ invoice: inv.number, amount, currency: "USD" }], balance: `USD ${Math.max(0, outstanding(inv.total, inv.amount_paid) - amount).toFixed(2)}` });
+      setPayAmount(""); setReference(""); setRequestId(crypto.randomUUID());
       qc.invalidateQueries({ queryKey: ["counter-file", customerId] });
+      qc.invalidateQueries({ queryKey: ["invoices"] });
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
@@ -177,30 +150,31 @@ function CounterPage() {
     mutationFn: async () => {
       const ids = Array.from(selected);
       if (!ids.length) throw new Error("Tick the parcels being collected");
-      const { error } = await supabase.from("packages").update({ status: "delivered" }).in("id", ids);
+      if (!customerId || ["all", "review", "unassigned"].includes(containerId)) throw new Error("Choose a container");
+      const { data: releaseId, error } = await supabase.rpc("release_container_cargo", { _customer_id: customerId, _shipment_id: containerId, _package_ids: ids });
       if (error) throw error;
-      return ids;
+      return { ids, releaseId };
     },
-    onSuccess: (ids) => {
-      printGatePass(ids);
+    onSuccess: ({ ids, releaseId }) => {
+      printGatePass(ids, releaseId);
       toast.success(`${ids.length} parcel(s) released`);
       qc.invalidateQueries({ queryKey: ["counter-file", customerId] });
     },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 
-  function printGatePass(ids: string[]) {
+  function printGatePass(ids: string[], releaseId?: string | null) {
     const pf = file?.profile;
     const rows = packages.filter((p) => ids.includes(p.id));
     const w = window.open("", "_blank", "width=420,height=640");
     if (!w || !pf) return;
     const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
     w.document.write(`<html><head><title>Gate pass</title><style>body{font-family:sans-serif;padding:16px}td,th{border-bottom:1px solid #ccc;padding:4px;font-size:12px;text-align:left}table{width:100%;border-collapse:collapse}</style></head><body>
-      <h2 style="margin:0">NDL Gate Pass</h2><p>${new Date().toLocaleString()}</p>
+      <h2 style="margin:0">NDL Gate Pass${releaseId ? "" : " — PREVIEW"}</h2><p>${new Date().toLocaleString()}</p><p>${esc(releaseId ? `GP-${releaseId.slice(0,8).toUpperCase()}` : "Not authorization to release")}</p><p>Container: ${esc(file?.shipments.find((s) => s.id === containerId)?.container_no || file?.shipments.find((s) => s.id === containerId)?.code || "—")}</p>
       <p><b>${esc(pf.shipping_mark)}</b> · ${esc(pf.full_name)} · ${esc(pf.phone)}</p>
       <table><tr><th>Ref</th><th>Pcs</th><th>CBM</th><th>Kg</th></tr>
       ${rows.map((r) => `<tr><td>${esc(r.external_tracking || r.tracking_code)}</td><td>${esc(r.pieces)}</td><td>${Number(r.cbm).toFixed(3)}</td><td>${esc(r.weight_kg)}</td></tr>`).join("")}
-      </table><p>Balance at release: ${owes ? Object.entries(balances).map(([c, v]) => `${c} ${v.toFixed(2)}`).join(", ") : "Fully paid"}</p>
+      </table><p>Balance at release: ${releaseId ? "Container cargo paid and verified" : "Preview only"}</p>
       <p style="margin-top:40px">Released by: __________ &nbsp; Customer sign: __________</p>
       <script>window.print()</script></body></html>`);
     w.document.close();
@@ -220,7 +194,7 @@ function CounterPage() {
         className="relative mb-6 max-w-2xl"
         onSubmit={(e) => {
           e.preventDefault();
-          setCustomerId(null);
+          setCustomerId(null); setContainerId("all"); setPaymentInvoiceId("");
           setQuery(term.trim());
         }}
       >
@@ -261,7 +235,7 @@ function CounterPage() {
               <Stat icon={Ship} label="On the way" value={`${transit.length}`} />
               <Stat icon={Wallet} label="Balance" value={owes ? Object.entries(balances).filter(([, v]) => v > 0).map(([c, v]) => `${c} ${v.toFixed(2)}`).join(" / ") : "Paid"} tone={owes ? "warn" : "ok"} />
             </div>
-            <PrintStatementMenu customerId={customerId!} />
+            {customerId && <PrintStatementMenu customerId={customerId} />}
             {pf.phone && (
               <Button variant="outline" onClick={() => openWhatsApp(pf.phone, `Hello ${pf.full_name ?? ""}, this is NDL front desk.`)}>
                 <MessageCircle className="mr-2 h-4 w-4" /> WhatsApp
@@ -269,6 +243,7 @@ function CounterPage() {
             )}
           </Card>
 
+          <div className="grid max-w-xl gap-2"><LabelText /><Select value={containerId} onValueChange={(v) => { setContainerId(v); setPaymentInvoiceId(""); setPayAmount(""); }}><SelectTrigger aria-label="Counter container"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All containers — overview</SelectItem>{file?.shipments.map((s) => <SelectItem key={s.id} value={s.id}>{s.container_no || s.code} · {s.status}</SelectItem>)}{groups.has("unassigned") && <SelectItem value="unassigned">Warehouse / unassigned</SelectItem>}{groups.has("review") && <SelectItem value="review">Multiple assignments — review</SelectItem>}</SelectContent></Select></div>
           <div className="grid gap-6 lg:grid-cols-3">
             <Card className="p-5 lg:col-span-2">
               <h2 className="mb-3 font-display text-lg font-bold text-brand-navy">Ready for pickup ({atGhana.length})</h2>
@@ -284,6 +259,7 @@ function CounterPage() {
                       <tr key={p.id} className="border-t">
                         <td className="py-2">
                           <Checkbox
+                            disabled={!eligible(p.id)}
                             checked={selected.has(p.id)}
                             onCheckedChange={(v) => {
                               const s = new Set(selected);
@@ -306,15 +282,14 @@ function CounterPage() {
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <Button
                   className="bg-brand-orange hover:bg-brand-orange/90"
-                  disabled={!selected.size || release.isPending}
+                  disabled={!selected.size || release.isPending || Array.from(selected).some((id) => !eligible(id))}
                   onClick={() => {
-                    if (owes && !confirm("Customer still has a balance. Release anyway?")) return;
                     release.mutate();
                   }}
                 >
                   <PackageCheck className="mr-2 h-4 w-4" /> Release {selected.size} & print gate pass
                 </Button>
-                {owes && <span className="text-sm font-medium text-destructive">Balance outstanding — collect payment first</span>}
+                {atGhana.some((p) => !eligible(p.id)) && <span className="text-sm font-medium text-destructive">Choose one container; only paid, verified cargo can be released.</span>}
               </div>
 
               {(transit.length > 0 || china.length > 0) && (
@@ -347,6 +322,7 @@ function CounterPage() {
                 </ul>
               )}
               <div className="space-y-3">
+                <Select value={paymentInvoiceId} onValueChange={(v) => { setPaymentInvoiceId(v); const inv = invoices.find((i) => i.id === v); setPayAmount(inv ? outstanding(inv.total,inv.amount_paid).toFixed(2) : ""); }}><SelectTrigger aria-label="Payment invoice"><SelectValue placeholder="Choose invoice" /></SelectTrigger><SelectContent>{invoices.map((i) => <SelectItem key={i.id} value={i.id}>{i.number} · USD {outstanding(i.total,i.amount_paid).toFixed(2)}</SelectItem>)}</SelectContent></Select>
                 <Input type="number" inputMode="decimal" placeholder="Amount received" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} aria-label="Amount received" />
                 <Select value={method} onValueChange={(v) => setMethod(v as Method)}>
                   <SelectTrigger aria-label="Payment method"><SelectValue /></SelectTrigger>
@@ -359,7 +335,7 @@ function CounterPage() {
                 </Select>
                 <Input placeholder="MoMo / bank reference (optional)" value={reference} onChange={(e) => setReference(e.target.value)} aria-label="Reference" />
                 {canTakePayment ? (
-                  <Button className="w-full" disabled={!invoices.length || pay.isPending} onClick={() => pay.mutate()}>
+                  <Button className="w-full" disabled={!paymentInvoiceId || pay.isPending} onClick={() => pay.mutate()}>
                     <Wallet className="mr-2 h-4 w-4" /> Record payment
                   </Button>
                 ) : (
@@ -388,3 +364,5 @@ function Stat({ icon: Icon, label, value, sub, tone }: { icon: typeof Ship; labe
     </div>
   );
 }
+
+function LabelText() { return <div className="text-sm font-semibold text-brand-navy">Container for payment & collection</div>; }

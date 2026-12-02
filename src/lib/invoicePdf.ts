@@ -13,6 +13,7 @@ type InvoicePdfPackage = {
 };
 
 type InvoicePdfData = {
+  voyage?: { code: string; container_no: string | null; seal_no: string | null; vessel_or_flight: string | null; bol_no: string | null; port_of_loading: string | null; port_of_discharge: string | null; etd: string | null; eta: string | null } | null;
   number: string;
   currency: string;
   subtotal: number;
@@ -40,6 +41,7 @@ const BRAND_ORANGE = "#F97316";
 
 /** Builds the invoice document without changing billing or payment records. */
 export function createInvoicePdf(data: InvoicePdfData): jsPDF {
+  if (data.currency !== "USD") throw new Error("NDL invoices must be in USD");
   const doc = new jsPDF({ unit: "pt", format: "a4" });
   const pageWidth = doc.internal.pageSize.getWidth();
   const margin = 40;
@@ -52,7 +54,7 @@ export function createInvoicePdf(data: InvoicePdfData): jsPDF {
 
   doc.setFontSize(11);
   doc.setTextColor(BRAND_ORANGE);
-  doc.text("INVOICE", pageWidth - margin, 50, { align: "right" });
+  doc.text(data.status === "draft" ? "DRAFT — NOT ISSUED" : "INVOICE", pageWidth - margin, 50, { align: "right" });
   doc.setTextColor("#666666");
   doc.setFont("helvetica", "normal");
   doc.text(data.number, pageWidth - margin, 66, { align: "right" });
@@ -83,9 +85,23 @@ export function createInvoicePdf(data: InvoicePdfData): jsPDF {
   doc.setTextColor("#333333");
   doc.text(data.dueDate ?? "—", pageWidth - margin - 120, 148);
 
+  let lineStart = 170;
+  if (data.voyage) {
+    const v = data.voyage;
+    autoTable(doc, {
+      startY: 170, margin: { left: margin, right: margin },
+      body: [
+        ["Container / shipment", v.container_no || v.code, "Seal", v.seal_no || "—"],
+        ["Vessel / flight", v.vessel_or_flight || "—", "B/L", v.bol_no || "—"],
+        ["Loading port", v.port_of_loading || "—", "Discharge port", v.port_of_discharge || "—"],
+        ["ETD", v.etd || "—", "ETA", v.eta || "—"],
+      ], styles: { fontSize: 9, cellPadding: 5 },
+    });
+    lineStart = (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 16;
+  }
   // Line items table
   autoTable(doc, {
-    startY: 170,
+    startY: lineStart,
     margin: { left: margin, right: margin },
     head: [["Description", "Qty", "Unit price", "Amount"]],
     body: data.items.map((i) => [
@@ -108,8 +124,8 @@ export function createInvoicePdf(data: InvoicePdfData): jsPDF {
         .filter(Boolean)
         .join(" — ");
       return [[
+        p.externalTracking || p.trackingCode,
         p.trackingCode,
-        p.externalTracking ?? "—",
         desc || "—",
         p.pieces != null ? String(p.pieces) : "—",
         p.weightKg != null ? p.weightKg.toFixed(2) : "—",
@@ -127,7 +143,7 @@ export function createInvoicePdf(data: InvoicePdfData): jsPDF {
     autoTable(doc, {
       startY: packingStart + 8,
       margin: { left: margin, right: margin },
-      head: [["NDL tracking", "Carrier tracking", "Item description / notes", "Pcs", "Weight (kg)", "CBM"]],
+      head: [["Supplier tracking", "Internal ref", "Item description / notes", "Pcs", "Weight (kg)", "CBM"]],
       body: packingRows,
       headStyles: { fillColor: [240, 240, 240], textColor: [26, 26, 46], fontStyle: "bold" },
       styles: { fontSize: 8, cellPadding: 5 },

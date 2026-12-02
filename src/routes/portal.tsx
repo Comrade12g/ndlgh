@@ -13,6 +13,8 @@ import { toast } from "sonner";
 import { CustomerTrackingCard, type CustomerShipment } from "@/components/tracking/CustomerTrackingCard";
 import { customerMark, buildSupplierText } from "@/lib/warehouse-mark";
 import { ContainerBookings } from "@/components/portal/ContainerBookings";
+import { PortalVoyages } from "@/components/portal/PortalVoyages";
+import { downloadStoredInvoice } from "@/lib/invoice-download";
 
 
 export const Route = createFileRoute("/portal")({
@@ -243,6 +245,7 @@ function PortalPage() {
           </div>
         </Card>
 
+        <PortalVoyages />
         <ContainerBookings />
 
         {/* Warehouses */}
@@ -524,7 +527,7 @@ function PortalPage() {
                         {inv.due_date ? `· due ${inv.due_date}` : ""}
                       </div>
                     </div>
-                    <StatusBadge tone={statusTone(inv.status)}>{inv.status}</StatusBadge>
+                    <div className="flex items-center gap-2"><StatusBadge tone={statusTone(inv.status)}>{inv.status}</StatusBadge><Button size="sm" variant="outline" onClick={() => downloadStoredInvoice(inv.id).catch(() => toast.error("Could not download invoice"))}>PDF</Button></div>
                   </div>
                 ))}
               </div>

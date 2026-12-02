@@ -2,13 +2,16 @@ import { describe, expect, it } from "bun:test";
 import { createInvoicePdf } from "./invoicePdf";
 
 const invoice = {
-  number: "NDL-TEST", currency: "GHS", subtotal: 100, tax: 0, total: 100,
+  number: "NDL-TEST", currency: "USD", subtotal: 100, tax: 0, total: 100,
   amountPaid: 0, status: "sent", issueDate: "2026-11-27", dueDate: null,
   notes: null, customer: { fullName: "Test Customer", phone: null, shippingMark: "ND0146" },
   items: [{ description: "Freight", qty: 1, unitPrice: 100, amount: 100 }], payments: [],
 };
 
 describe("invoice payment instructions", () => {
+  it("rejects Cedis invoices", () => {
+    expect(() => createInvoicePdf({ ...invoice, currency: "GHS" })).toThrow("USD");
+  });
   it("includes the exact GCB account supplied by the owner", () => {
     expect(createInvoicePdf(invoice).output()).toContain("1011102197043");
   });

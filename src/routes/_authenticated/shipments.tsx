@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -31,6 +31,7 @@ import { notifyCustomer, type NotificationEvent } from "@/lib/notifications";
 import { waTemplates } from "@/lib/whatsapp";
 
 export const Route = createFileRoute("/_authenticated/shipments")({
+  head: () => ({ meta: [{ title: "Container operations | NDL Ops" }, { name: "description", content: "Load NDL cargo, export manifests and prepare separate customer container invoices." }, { property: "og:title", content: "Container operations | NDL Ops" }, { property: "og:description", content: "Manage NDL container cargo and billing." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: ShipmentsPage,
 });
 
@@ -178,6 +179,7 @@ function NewShipmentDialog({ onDone }: { onDone: () => void }) {
     origin_warehouse: "CN",
     destination_warehouse: "GH",
     container_no: "",
+    seal_no: "",
     bol_no: "",
     vessel_or_flight: "",
     carrier: "",
@@ -202,6 +204,7 @@ function NewShipmentDialog({ onDone }: { onDone: () => void }) {
         etd: form.etd || null,
         eta: form.eta || null,
         container_no: form.container_no || null,
+        seal_no: form.seal_no || null,
         bol_no: form.bol_no || null,
         vessel_or_flight: form.vessel_or_flight || null,
         carrier: form.carrier || null,
@@ -304,6 +307,7 @@ function NewShipmentDialog({ onDone }: { onDone: () => void }) {
             />
           </div>
         </div>
+        <div className="grid gap-2"><Label>Seal number</Label><Input value={form.seal_no} onChange={(e) => setForm({ ...form, seal_no: e.target.value })} /></div>
         <div className="grid gap-2">
           <Label>Vessel / Flight</Label>
           <Input
@@ -411,7 +415,7 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
       const { data, error } = await supabase
         .from("shipments")
         .select(
-          "id, code, mode, origin_warehouse, destination_warehouse, container_no, bol_no, vessel_or_flight, etd, eta, actual_departure, actual_arrival, status, total_cbm, total_weight_kg, freight_cost, freight_currency",
+          "id, code, mode, origin_warehouse, destination_warehouse, container_no, seal_no, bol_no, vessel_or_flight, etd, eta, actual_departure, actual_arrival, status, total_cbm, total_weight_kg, freight_cost, freight_currency",
         )
         .eq("id", id)
         .single();
@@ -432,7 +436,7 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
       if (!ids.length) return [];
       const { data } = await supabase
         .from("packages")
-        .select("id, tracking_code, external_tracking, shipping_mark, description, weight_kg, cbm, status")
+        .select("id, tracking_code, external_tracking, shipping_mark, customer_id, pieces, description, weight_kg, cbm, status")
         .in("id", ids);
       return data ?? [];
     },
@@ -548,15 +552,19 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 
+  const { data: billing } = useQuery({ queryKey: ["container-invoices", id], queryFn: async () => {
+    const { data, error } = await supabase.from("invoices").select("id,number,status,total,customer_id,profiles(full_name,shipping_mark)").eq("shipment_id", id).eq("is_consolidated", false).neq("status", "void");
+    if (error) throw error; return data ?? [];
+  } });
   const genConsolidated = useMutation({
     mutationFn: async () => {
-      const { data, error } = await supabase.rpc("fn_generate_consolidated_invoice", {
+      const { data, error } = await supabase.rpc("prepare_container_invoices", {
         _shipment_id: id,
       });
       if (error) throw error;
       return data;
     },
-    onSuccess: () => toast.success("Consolidated invoice generated"),
+    onSuccess: () => { toast.success("Separate customer drafts prepared — review and issue in Invoices"); qc.invalidateQueries({ queryKey: ["container-invoices", id] }); qc.invalidateQueries({ queryKey: ["invoices"] }); },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 
@@ -589,9 +597,9 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
               variant="outline"
               disabled={genConsolidated.isPending || !loadedPackages?.length}
               onClick={() => genConsolidated.mutate()}
-              title="Generate/refresh consolidated shipment invoice"
+              title="Prepare separate customer drafts for this container"
             >
-              <FileText className="mr-1 h-3 w-3" /> Consolidated invoice
+              <FileText className="mr-1 h-3 w-3" /> Prepare invoices
             </Button>
           </div>
         </DialogTitle>
@@ -699,6 +707,12 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
           )}
         </div>
 
+        <div className="border-t pt-3"><div className="mb-2 flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold text-brand-navy">Customer invoices ({billing?.length ?? 0})</h3><Button size="sm" variant="outline" asChild><Link to="/invoices">Review & issue</Link></Button><Button size="sm" variant="outline" disabled={!loadedPackages?.length} onClick={() => {
+          const esc = (value: unknown) => '"' + String(value ?? "").replaceAll('"', '""') + '"';
+          const rows = [["Container", "Customer mark", "Supplier tracking", "Description", "Pieces", "CBM", "Weight kg"], ...(loadedPackages ?? []).map((p) => [shipment.container_no || shipment.code, p.shipping_mark, p.external_tracking || p.tracking_code, p.description, p.pieces, p.cbm, p.weight_kg])];
+          const blob = new Blob(["\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+          const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `${shipment.code}-manifest.csv`; a.click(); URL.revokeObjectURL(url);
+        }}><FileText className="mr-1 h-3 w-3" />Manifest CSV</Button></div><div className="max-h-48 overflow-auto">{billing?.map((i) => <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-xs"><span>{i.profiles?.shipping_mark || "—"} · {i.number}</span><span>USD {Number(i.total).toFixed(2)} · {i.status}</span></div>)}</div></div>
         <DialogFooter className="flex-wrap gap-2 sm:justify-between">
           {shipment.status !== "cancelled" && shipment.status !== "closed" && (
             <Button
@@ -714,7 +728,7 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
             <Button
               size="sm"
               className="bg-brand-orange hover:bg-brand-orange/90"
-              disabled={nextStep === "departed" && !loadedPackages?.length}
+              disabled={advanceStatus.isPending || (nextStep === "departed" && !loadedPackages?.length)}
               onClick={() => advanceStatus.mutate(nextStep)}
               title={
                 nextStep === "departed" && !loadedPackages?.length
@@ -870,7 +884,7 @@ function EditShipmentDialog({ id, onDone }: { id: string; onDone: () => void }) 
       const { data, error } = await supabase
         .from("shipments")
         .select(
-          "id, mode, origin_warehouse, destination_warehouse, container_no, bol_no, vessel_or_flight, etd, eta, status, notes",
+          "id, mode, origin_warehouse, destination_warehouse, container_no, seal_no, bol_no, vessel_or_flight, carrier, port_of_loading, port_of_discharge, etd, eta, status, notes",
         )
         .eq("id", id)
         .single();
@@ -884,6 +898,7 @@ function EditShipmentDialog({ id, onDone }: { id: string; onDone: () => void }) 
     origin_warehouse: string;
     destination_warehouse: string;
     container_no: string;
+    seal_no: string; carrier: string; port_of_loading: string; port_of_discharge: string;
     bol_no: string;
     vessel_or_flight: string;
     etd: string;
@@ -897,6 +912,7 @@ function EditShipmentDialog({ id, onDone }: { id: string; onDone: () => void }) 
       origin_warehouse: shipment.origin_warehouse ?? "CN",
       destination_warehouse: shipment.destination_warehouse ?? "GH",
       container_no: shipment.container_no ?? "",
+      seal_no: shipment.seal_no ?? "", carrier: shipment.carrier ?? "", port_of_loading: shipment.port_of_loading ?? "", port_of_discharge: shipment.port_of_discharge ?? "",
       bol_no: shipment.bol_no ?? "",
       vessel_or_flight: shipment.vessel_or_flight ?? "",
       etd: shipment.etd ?? "",
@@ -915,6 +931,7 @@ function EditShipmentDialog({ id, onDone }: { id: string; onDone: () => void }) 
           origin_warehouse: form.origin_warehouse,
           destination_warehouse: form.destination_warehouse,
           container_no: form.container_no || null,
+          seal_no: form.seal_no || null, carrier: form.carrier || null, port_of_loading: form.port_of_loading || null, port_of_discharge: form.port_of_discharge || null,
           bol_no: form.bol_no || null,
           vessel_or_flight: form.vessel_or_flight || null,
           etd: form.etd || null,
@@ -1022,6 +1039,7 @@ function EditShipmentDialog({ id, onDone }: { id: string; onDone: () => void }) 
             />
           </div>
         </div>
+        <div className="grid gap-2"><Label>Seal number</Label><Input value={form.seal_no} onChange={(e) => setForm({ ...form, seal_no: e.target.value })} /></div>
         <div className="grid gap-2">
           <Label>Vessel / Flight</Label>
           <Input
@@ -1047,6 +1065,7 @@ function EditShipmentDialog({ id, onDone }: { id: string; onDone: () => void }) 
             />
           </div>
         </div>
+        <div className="grid grid-cols-2 gap-3">{(["carrier", "port_of_loading", "port_of_discharge"] as const).map((key) => <div key={key} className="grid gap-2"><Label>{key.replaceAll("_", " ")}</Label><Input value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} /></div>)}</div>
         <DialogFooter>
           <Button
             type="submit"

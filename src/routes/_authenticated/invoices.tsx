@@ -25,13 +25,15 @@ import {
 import { PageHeader, EmptyState, StatusBadge, statusTone } from "@/components/ops/PageHeader";
 import { openWhatsApp, waTemplates, copyToClipboard } from "@/lib/whatsapp";
 import { notifyCustomer } from "@/lib/notifications";
-import { downloadInvoicePdf } from "@/lib/invoicePdf";
+import { downloadStoredInvoice } from "@/lib/invoice-download";
+import { printReceipt } from "@/lib/print-receipt";
 import { Plus, Trash2, Search, Receipt, MessageCircle, Copy, Download } from "lucide-react";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
-import { ensureContactShadow } from "@/lib/ensureContactShadow";
+
 
 export const Route = createFileRoute("/_authenticated/invoices")({
+  head: () => ({ meta: [{ title: "Container invoices | NDL Ops" }, { name: "description", content: "Review and issue container-specific NDL freight invoices in USD." }, { property: "og:title", content: "Container invoices | NDL Ops" }, { property: "og:description", content: "Review and issue NDL container invoices." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: InvoicesPage,
 });
 
@@ -51,8 +53,9 @@ function InvoicesPage() {
       let q = supabase
         .from("invoices")
         .select(
-          "id, number, currency, subtotal, total, amount_paid, status, issue_date, due_date, customer_id",
+          "id, number, currency, subtotal, total, amount_paid, status, issue_date, due_date, customer_id, shipment_id, billing_review_reason, shipments(code,container_no)",
         )
+        .eq("is_consolidated", false)
         .order("issue_date", { ascending: false })
         .limit(200);
       if (statusFilter !== "all") q = q.eq("status", statusFilter as InvoiceStatus);
@@ -87,6 +90,8 @@ function InvoicesPage() {
         withCustomer = withCustomer.filter(
           (r) =>
             r.number.toLowerCase().includes(s) ||
+            r.shipments?.container_no?.toLowerCase().includes(s) ||
+            r.shipments?.code.toLowerCase().includes(s) ||
             r.customer?.full_name?.toLowerCase().includes(s) ||
             r.customer?.shipping_mark?.toLowerCase().includes(s),
         );
@@ -99,6 +104,7 @@ function InvoicesPage() {
     const byCurrency: Record<string, { total: number; outstanding: number }> = {};
     for (const inv of invoices ?? []) {
       const cur = byCurrency[inv.currency] ?? { total: 0, outstanding: 0 };
+      if (["draft", "void"].includes(inv.status)) continue;
       cur.total += Number(inv.total);
       cur.outstanding += Number(inv.total) - Number(inv.amount_paid);
       byCurrency[inv.currency] = cur;
@@ -111,7 +117,7 @@ function InvoicesPage() {
       <PageHeader
         eyebrow="Billing"
         title="Invoices"
-        description="Multi-currency invoices for freight, sourcing, and delivery. Create, bill line items, and record payments."
+        description="USD freight invoices by container"
         actions={
           <Dialog open={newOpen} onOpenChange={setNewOpen}>
             <DialogTrigger asChild>
@@ -189,6 +195,7 @@ function InvoicesPage() {
                 <tr>
                   <th className="px-4 py-3 text-left">Number</th>
                   <th className="px-4 py-3 text-left">Customer</th>
+                  <th className="px-4 py-3 text-left">Container</th>
                   <th className="px-4 py-3 text-left">Issued</th>
                   <th className="px-4 py-3 text-left">Due</th>
                   <th className="px-4 py-3 text-right">Total</th>
@@ -207,6 +214,7 @@ function InvoicesPage() {
                     >
                       <td className="px-4 py-3 font-mono text-xs font-bold text-brand-navy">
                         {inv.number}
+                        {inv.billing_review_reason && <div className="mt-1 font-sans text-xs text-destructive">Review assignment</div>}
                       </td>
                       <td className="px-4 py-3">
                         <div className="font-semibold text-brand-navy">{c?.full_name ?? "—"}</div>
@@ -214,7 +222,8 @@ function InvoicesPage() {
                           {c?.shipping_mark ?? ""}
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-muted-foreground">{inv.issue_date}</td>
+                      <td className="px-4 py-3 font-mono text-xs">{inv.shipments?.container_no || inv.shipments?.code || "Unassigned"}</td>
+                      <td className="px-4 py-3 text-muted-foreground">{inv.status === "draft" ? "Not issued" : inv.issue_date}</td>
                       <td className="px-4 py-3 text-muted-foreground">{inv.due_date ?? "—"}</td>
                       <td className="px-4 py-3 text-right font-semibold">
                         {inv.currency} {Number(inv.total).toFixed(2)}
@@ -248,185 +257,11 @@ function InvoicesPage() {
 
 type LineItem = { description: string; qty: number; unit_price: number };
 
-type FreightSuggestion = {
-  shipmentId: string;
-  code: string;
-  mode: string;
-  route: string;
-  customerCbm: number;
-  customerWeightKg: number;
-  rate: { unit: string; price: number; currency: string } | null;
-  billableQty: number;
-  amount: number;
-};
-
-/** Finds the customer's shipments and matches each to an active rate, computing a suggested freight line (with minimum-qty applied). */
-function useFreightSuggestions(customerId: string) {
-  return useQuery({
-    queryKey: ["freight-suggestions", customerId],
-    enabled: !!customerId,
-    queryFn: async (): Promise<FreightSuggestion[]> => {
-      const { data: packages } = await supabase
-        .from("packages")
-        .select("id, cbm, weight_kg")
-        .eq("customer_id", customerId);
-      if (!packages?.length) return [];
-      const packageIds = packages.map((p) => p.id);
-      const cbmById = new Map(packages.map((p) => [p.id, Number(p.cbm ?? 0)]));
-      const weightById = new Map(packages.map((p) => [p.id, Number(p.weight_kg ?? 0)]));
-
-      const { data: links } = await supabase
-        .from("shipment_packages")
-        .select("shipment_id, package_id")
-        .in("package_id", packageIds);
-      if (!links?.length) return [];
-
-      const byShipment = new Map<string, { cbm: number; weight: number }>();
-      for (const l of links) {
-        const cur = byShipment.get(l.shipment_id) ?? { cbm: 0, weight: 0 };
-        cur.cbm += cbmById.get(l.package_id) ?? 0;
-        cur.weight += weightById.get(l.package_id) ?? 0;
-        byShipment.set(l.shipment_id, cur);
-      }
-
-      const shipmentIds = Array.from(byShipment.keys());
-      const { data: shipments } = await supabase
-        .from("shipments")
-        .select("id, code, mode, origin_warehouse, destination_warehouse")
-        .in("id", shipmentIds);
-
-      // Guard against double-billing: packages get auto-invoiced individually
-      // the moment they're intaken (see fn_autoinvoice_package trigger). If a
-      // shipment's packages already have invoice_items, don't suggest adding
-      // another freight line for the same cargo.
-      const { data: alreadyInvoiced } = await supabase
-        .from("invoice_items")
-        .select("package_id")
-        .in("package_id", packageIds);
-      const invoicedPackageIds = new Set(
-        (alreadyInvoiced ?? []).map((r) => r.package_id).filter(Boolean),
-      );
-
-      const suggestions: FreightSuggestion[] = [];
-      for (const s of shipments ?? []) {
-        const totals = byShipment.get(s.id)!;
-        const shipmentPackageIds = links
-          .filter((l) => l.shipment_id === s.id)
-          .map((l) => l.package_id);
-        const alreadyBilled = shipmentPackageIds.every((pid) => invoicedPackageIds.has(pid));
-        if (alreadyBilled) continue; // already auto-invoiced per package — skip to avoid double charging
-        if (!s.origin_warehouse || !s.destination_warehouse) continue; // can't rate-match an incomplete shipment
-
-        const { data: rate } = await supabase
-          .from("rates")
-          .select("unit, price, currency")
-          .eq("origin_code", s.origin_warehouse)
-          .eq("destination_code", s.destination_warehouse)
-          .eq("mode", s.mode)
-          .eq("active", true)
-          .order("effective_from", { ascending: false })
-          .limit(1)
-          .maybeSingle();
-
-        let billableQty = 1;
-        let amount = rate?.price ?? 0;
-        if (rate?.unit === "CBM") {
-          billableQty = totals.cbm;
-          amount = billableQty * rate.price;
-        } else if (rate?.unit === "KG") {
-          billableQty = totals.weight;
-          amount = billableQty * rate.price;
-        }
-
-        suggestions.push({
-          shipmentId: s.id,
-          code: s.code,
-          mode: s.mode,
-          route: `${s.origin_warehouse} → ${s.destination_warehouse}`,
-          customerCbm: totals.cbm,
-          customerWeightKg: totals.weight,
-          rate: rate ?? null,
-          billableQty,
-          amount,
-        });
-      }
-      return suggestions;
-    },
-  });
-}
-
-function FreightSuggestions({
-  customerId,
-  onAdd,
-}: {
-  customerId: string;
-  onAdd: (item: LineItem, currency: string) => void;
-}) {
-  const { data: suggestions, isLoading } = useFreightSuggestions(customerId);
-
-  if (!customerId) return null;
-  if (isLoading)
-    return (
-      <div className="text-xs text-muted-foreground">Checking shipments for a rate match…</div>
-    );
-  if (!suggestions?.length) return null;
-
-  return (
-    <div className="grid gap-2 rounded-md border border-brand-orange/30 bg-brand-orange/5 p-3">
-      <div className="text-xs font-semibold uppercase tracking-wider text-brand-orange">
-        Freight suggestions (not yet auto-billed)
-      </div>
-      <div className="text-xs text-muted-foreground -mt-1">
-        Most packages are billed automatically the moment they're received. These are shipments
-        whose packages haven't been invoiced yet — add manually only if you're sure it wasn't
-        already billed.
-      </div>
-      {suggestions.map((s) => (
-        <div key={s.shipmentId} className="flex items-center justify-between gap-3 text-xs">
-          <div>
-            <span className="font-mono font-semibold text-brand-navy">{s.code}</span>
-            <span className="ml-2 text-muted-foreground">
-              {s.route} · {s.mode.replace("_", " ")}
-            </span>
-            {s.rate ? (
-              <div className="text-muted-foreground">
-                {s.customerCbm.toFixed(3)} CBM × {s.rate.currency} {s.rate.price.toFixed(2)}
-              </div>
-            ) : (
-              <div className="text-red-600">
-                No active rate for this route/mode — add one on the Rates page
-              </div>
-            )}
-          </div>
-          {s.rate && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                onAdd(
-                  {
-                    description: `Freight — ${s.code} (${s.mode.replace("_", " ")}, ${s.route})`,
-                    qty: s.billableQty,
-                    unit_price: s.rate!.price,
-                  },
-                  s.rate!.currency,
-                )
-              }
-            >
-              Add {s.rate.currency} {s.amount.toFixed(2)}
-            </Button>
-          )}
-        </div>
-      ))}
-    </div>
-  );
-}
-
 function NewInvoiceDialog({ onDone }: { onDone: (id: string) => void }) {
   const [customerId, setCustomerId] = useState("");
   const [customerSearch, setCustomerSearch] = useState("");
-  const [currency, setCurrency] = useState("USD");
+  const currency = "USD";
+  const [shipmentId, setShipmentId] = useState("none");
   const [dueDate, setDueDate] = useState("");
   const [notes, setNotes] = useState("");
   const [items, setItems] = useState<LineItem[]>([{ description: "", qty: 1, unit_price: 0 }]);
@@ -449,6 +284,10 @@ function NewInvoiceDialog({ onDone }: { onDone: (id: string) => void }) {
     },
   });
 
+  const { data: shipmentOptions } = useQuery({ queryKey: ["invoice-shipment-options"], queryFn: async () => {
+    const { data, error } = await supabase.from("shipments").select("id,code,container_no").neq("status", "cancelled").order("created_at", { ascending: false });
+    if (error) throw error; return data ?? [];
+  } });
   const subtotal = items.reduce((s, i) => s + i.qty * i.unit_price, 0);
 
   const mut = useMutation({
@@ -457,82 +296,18 @@ function NewInvoiceDialog({ onDone }: { onDone: (id: string) => void }) {
       const validItems = items.filter((i) => i.description.trim());
       if (!validItems.length) throw new Error("Add at least one line item");
 
-      // Workaround for a live-DB bug: invoices.customer_id FK wrongly points
-      // at contacts instead of profiles. Remove once fixed at the DB level.
-      const selectedCustomer = customers?.find((c) => c.id === customerId);
-      await ensureContactShadow(customerId, selectedCustomer?.full_name, selectedCustomer?.phone);
-
-      const { data: u } = await supabase.auth.getUser();
-      const { data: invoice, error } = await supabase
-        .from("invoices")
-        .insert({
-          customer_id: customerId,
-          currency,
-          subtotal,
-          tax: 0,
-          total: subtotal,
-          status: "sent",
-          due_date: dueDate || null,
-          notes: notes || null,
-          created_by: u.user?.id,
-        })
-        .select("id, number")
-        .single();
+      const { data: id, error } = await supabase.rpc("create_manual_invoice_draft", { _customer_id: customerId, _lines: validItems, _shipment_id: shipmentId === "none" ? undefined : shipmentId, _due_date: dueDate || undefined, _notes: notes || undefined });
       if (error) throw error;
+      if (!id) throw new Error("Invoice not created");
+      return { id };
 
-      const { error: itemsError } = await supabase.from("invoice_items").insert(
-        validItems.map((i) => ({
-          invoice_id: invoice.id,
-          description: i.description,
-          qty: i.qty,
-          unit_price: i.unit_price,
-          amount: i.qty * i.unit_price,
-        })),
-      );
-      if (itemsError) throw itemsError;
-      return invoice;
     },
-    onSuccess: async (inv) => {
-      toast.success(`Invoice ${inv.number} created`);
-      // Auto-open WhatsApp with the "invoice issued" message
-      const cust = customers?.find((c) => c.id === customerId);
-      if (cust) {
-        await notifyCustomer({
-          customerId: cust.id,
-          phone: cust.phone,
-          event: "invoice_issued",
-          invoiceId: inv.id,
-          message: waTemplates.invoiceIssued(
-            cust.full_name ?? "there",
-            inv.number,
-            currency,
-            subtotal,
-            dueDate || null,
-          ),
-        });
-      }
-      onDone(inv.id);
-    },
+    onSuccess: (inv) => { toast.success("Draft created — review before issuing"); onDone(inv.id); },
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 
   function updateItem(idx: number, patch: Partial<LineItem>) {
     setItems((prev) => prev.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
-  }
-
-  function handleAddFreightLine(item: LineItem, rateCurrency: string) {
-    const hasRealItems = items.some((i) => i.description.trim());
-    if (hasRealItems && rateCurrency !== currency) {
-      toast.error(
-        `This rate is in ${rateCurrency} but the invoice is already in ${currency}. Create separate invoices to avoid mixing currencies.`,
-      );
-      return;
-    }
-    if (!hasRealItems) setCurrency(rateCurrency);
-    setItems((prev) => {
-      const withoutBlankFirst = prev.length === 1 && !prev[0].description.trim() ? [] : prev;
-      return [...withoutBlankFirst, item];
-    });
   }
 
   return (
@@ -570,12 +345,12 @@ function NewInvoiceDialog({ onDone }: { onDone: (id: string) => void }) {
           </Select>
         </div>
 
-        {customerId && <FreightSuggestions customerId={customerId} onAdd={handleAddFreightLine} />}
+        <div className="grid gap-2"><Label>Container / shipment</Label><Select value={shipmentId} onValueChange={setShipmentId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Non-cargo invoice</SelectItem>{shipmentOptions?.map((s) => <SelectItem key={s.id} value={s.id}>{s.container_no || s.code}</SelectItem>)}</SelectContent></Select></div>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="grid gap-2">
             <Label>Currency</Label>
-            <Select value={currency} onValueChange={setCurrency}>
+            <Select value={currency}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -662,7 +437,7 @@ function NewInvoiceDialog({ onDone }: { onDone: (id: string) => void }) {
             disabled={mut.isPending}
             className="bg-brand-orange hover:bg-brand-orange/90"
           >
-            {mut.isPending ? "Creating…" : "Create & send invoice"}
+            {mut.isPending ? "Creating…" : "Create draft"}
           </Button>
         </DialogFooter>
       </form>
@@ -673,6 +448,7 @@ function NewInvoiceDialog({ onDone }: { onDone: (id: string) => void }) {
 function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => void }) {
   const qc = useQueryClient();
   const [payOpen, setPayOpen] = useState(false);
+  const [draftDirty, setDraftDirty] = useState(false);
 
   const { data: invoice, isLoading } = useQuery({
     queryKey: ["invoice-detail", id],
@@ -680,7 +456,7 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
       const { data, error } = await supabase
         .from("invoices")
         .select(
-          "id, number, currency, subtotal, tax, total, amount_paid, status, issue_date, due_date, notes, customer_id",
+          "id, number, currency, subtotal, tax, total, amount_paid, status, issue_date, due_date, notes, customer_id, shipment_id, billing_review_reason, shipments(code,container_no,seal_no,vessel_or_flight,bol_no,port_of_loading,port_of_discharge,etd,eta)",
         )
         .eq("id", id)
         .single();
@@ -747,53 +523,9 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
     onError: (e) => toast.error(getErrorMessage(e)),
   });
 
-  function handleDownloadPdf() {
-    if (!invoice) return;
-    downloadInvoicePdf({
-      number: invoice.number,
-      currency: invoice.currency,
-      subtotal: Number(invoice.subtotal),
-      tax: Number(invoice.tax),
-      total: Number(invoice.total),
-      amountPaid: Number(invoice.amount_paid),
-      status: invoice.status,
-      issueDate: invoice.issue_date,
-      dueDate: invoice.due_date,
-      notes: invoice.notes,
-      customer: {
-        fullName: invoice.customer?.full_name ?? null,
-        phone: invoice.customer?.phone ?? null,
-        shippingMark: invoice.customer?.shipping_mark ?? null,
-      },
-      items: (items ?? []).map((i) => {
-        const pkg = (i as { packages?: null | { tracking_code: string; external_tracking: string | null; description: string | null; weight_kg: number | null; cbm: number | null; pieces: number | null; notes: string | null } }).packages ?? null;
-        return {
-          description: i.description,
-          qty: Number(i.qty),
-          unitPrice: Number(i.unit_price),
-          amount: Number(i.amount),
-          package: pkg
-            ? {
-                trackingCode: pkg.tracking_code,
-                externalTracking: pkg.external_tracking,
-                description: pkg.description,
-                weightKg: pkg.weight_kg == null ? null : Number(pkg.weight_kg),
-                cbm: pkg.cbm == null ? null : Number(pkg.cbm),
-                pieces: pkg.pieces == null ? null : Number(pkg.pieces),
-                notes: pkg.notes,
-              }
-            : null,
-        };
-      }),
-
-      payments: (payments ?? []).map((p) => ({
-        date: new Date(p.received_at).toLocaleDateString(),
-        method: p.method,
-        amount: Number(p.amount),
-        reference: p.reference,
-      })),
-    });
-    toast.success("PDF downloaded — attach it in WhatsApp alongside the message");
+  async function handleDownloadPdf() {
+    try { await downloadStoredInvoice(id); toast.success("PDF downloaded"); }
+    catch (e) { toast.error(getErrorMessage(e)); }
   }
 
   if (isLoading || !invoice) {
@@ -828,14 +560,20 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
           </div>
           <div>
             <div className="text-xs uppercase tracking-wider text-muted-foreground">Dates</div>
-            <div>Issued {invoice.issue_date}</div>
+            <div>{invoice.status === "draft" ? "Not issued" : `Issued ${invoice.issue_date}`}</div>
             <div className="text-muted-foreground">Due {invoice.due_date ?? "—"}</div>
           </div>
         </div>
 
+        {invoice.billing_review_reason && <p className="rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">{invoice.billing_review_reason}</p>}
+        {invoice.shipments && <div className="grid grid-cols-2 gap-2 border-y py-3 text-xs"><span>Container: <b>{invoice.shipments.container_no || invoice.shipments.code}</b></span><span>Seal: {invoice.shipments.seal_no || "—"}</span><span>Vessel: {invoice.shipments.vessel_or_flight || "—"}</span><span>B/L: {invoice.shipments.bol_no || "—"}</span><span>{invoice.shipments.port_of_loading || "—"} → {invoice.shipments.port_of_discharge || "—"}</span><span>ETD {invoice.shipments.etd || "—"} · ETA {invoice.shipments.eta || "—"}</span></div>}
         {invoice.status === "draft" ? (
           <DraftItemsEditor
             invoiceId={id}
+            shipmentId={invoice.shipment_id}
+            dueDate={invoice.due_date}
+            notes={invoice.notes}
+            onDirty={setDraftDirty}
             currency={invoice.currency}
             items={(items ?? []).map((it) => ({
               id: it.id,
@@ -920,7 +658,7 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
         <DialogFooter className="flex-wrap gap-2 sm:justify-between">
           <div className="flex flex-wrap gap-2">
             {invoice.status === "draft" && (
-              <Button size="sm" variant="outline" onClick={() => setStatus.mutate("sent")}>
+              <Button size="sm" variant="outline" disabled={draftDirty || setStatus.isPending || !items?.length} onClick={() => setStatus.mutate("sent")}>
                 Issue invoice
               </Button>
             )}
@@ -938,6 +676,7 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
               size="sm"
               variant="outline"
               className="border-emerald-600 text-emerald-700 hover:bg-emerald-50"
+              disabled={invoice.status === "draft"}
               onClick={() => {
                 const name = invoice.customer?.full_name ?? "there";
                 const msg = waTemplates.invoiceIssued(
@@ -957,6 +696,7 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
               size="icon"
               variant="outline"
               title="Copy message (use if WhatsApp Web won't refresh an already-open chat)"
+              disabled={invoice.status === "draft"}
               onClick={async () => {
                 const name = invoice.customer?.full_name ?? "there";
                 const msg = waTemplates.invoiceIssued(
@@ -977,7 +717,7 @@ function InvoiceDetailDialog({ id, onChanged }: { id: string; onChanged: () => v
               <Download className="mr-2 h-4 w-4" /> Download PDF
             </Button>
           </div>
-          {outstanding > 0 && invoice.status !== "void" && (
+          {outstanding > 0 && !["void", "draft"].includes(invoice.status) && (
             <Dialog open={payOpen} onOpenChange={setPayOpen}>
               <DialogTrigger asChild>
                 <Button size="sm" className="bg-brand-orange hover:bg-brand-orange/90">
@@ -1027,6 +767,7 @@ function RecordPaymentDialog({
   onDone: () => void;
 }) {
   const [amount, setAmount] = useState(maxAmount.toFixed(2));
+  const [requestId] = useState(() => crypto.randomUUID());
   const [method, setMethod] = useState<PaymentMethod>("mobile_money");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
@@ -1035,61 +776,13 @@ function RecordPaymentDialog({
     mutationFn: async () => {
       const amt = Number(amount);
       if (!amt || amt <= 0) throw new Error("Enter a valid amount");
-      const { data: u } = await supabase.auth.getUser();
-
-      const { error: payError } = await supabase.from("payments").insert({
-        invoice_id: invoiceId,
-        customer_id: customerId,
-        amount: amt,
-        currency,
-        method,
-        reference: reference || null,
-        notes: notes || null,
-        received_by: u.user?.id,
-      });
-      if (payError) throw payError;
-
-      // Recompute invoice paid amount + status from full payment history (source of truth)
-      const { data: allPayments, error: sumError } = await supabase
-        .from("payments")
-        .select("amount")
-        .eq("invoice_id", invoiceId);
-      if (sumError) throw sumError;
-      const totalPaid = (allPayments ?? []).reduce((s, p) => s + Number(p.amount), 0);
-
-      const { data: inv, error: invError } = await supabase
-        .from("invoices")
-        .select("total")
-        .eq("id", invoiceId)
-        .single();
-      if (invError) throw invError;
-
-      const newStatus: InvoiceStatus =
-        totalPaid >= Number(inv.total) ? "paid" : totalPaid > 0 ? "partial" : "sent";
-
-      const { error: updateError } = await supabase
-        .from("invoices")
-        .update({ amount_paid: totalPaid, status: newStatus })
-        .eq("id", invoiceId);
-      if (updateError) throw updateError;
-
-      // Ledger entry for treasury reconciliation
-      await supabase.from("transactions").insert({
-        txn_type: "customer_receipt",
-        direction: "credit",
-        amount: amt,
-        currency,
-        customer_id: customerId,
-        invoice_id: invoiceId,
-        reference: reference || null,
-        notes: notes || null,
-        created_by: u.user?.id,
-      });
-
-      return { amt, outstanding: Math.max(0, Number(inv.total) - totalPaid) };
+      const { data: receiptId, error } = await supabase.rpc("record_invoice_payment", { _invoice_id: invoiceId, _amount: amt, _method: method, _reference: reference || undefined, _notes: notes || undefined, _request_id: requestId });
+      if (error) throw error;
+      return { amt, outstanding: Math.max(0, maxAmount - amt), receiptId };
     },
     onSuccess: (res) => {
       toast.success("Payment recorded");
+      if (res.receiptId) printReceipt({ receiptNo: `RCT-${res.receiptId.slice(0,8).toUpperCase()}`, date: new Date().toLocaleString(), customerName, mark: null, method, reference: reference || null, lines: [{ invoice: invoiceNumber, amount: res.amt, currency }], balance: `USD ${res.outstanding.toFixed(2)}` });
       const msg = waTemplates.paymentReceived(
         customerName,
         invoiceNumber,
@@ -1176,52 +869,42 @@ type DraftLine = { id?: string; description: string; qty: number; unit_price: nu
 
 function DraftItemsEditor({
   invoiceId,
+  shipmentId, dueDate, notes, onDirty,
   currency,
   items,
   onSaved,
 }: {
   invoiceId: string;
+  shipmentId: string | null; dueDate: string | null; notes: string | null; onDirty: (dirty: boolean) => void;
   currency: string;
   items: DraftLine[];
   onSaved: () => void;
 }) {
   const [lines, setLines] = useState<DraftLine[] | null>(null);
   const rows = lines ?? items;
-  const removed = items.filter((o) => o.id && !rows.some((r) => r.id === o.id));
+  const [container, setContainer] = useState(shipmentId ?? "none");
+  const [due, setDue] = useState(dueDate ?? "");
+  const [memo, setMemo] = useState(notes ?? "");
+  const { data: options } = useQuery({ queryKey: ["invoice-shipment-options"], queryFn: async () => {
+    const { data, error } = await supabase.from("shipments").select("id,code,container_no").neq("status", "cancelled").order("created_at", { ascending: false });
+    if (error) throw error; return data ?? [];
+  } });
   const total = rows.reduce((t, r) => t + r.qty * r.unit_price, 0);
 
   function update(idx: number, patch: Partial<DraftLine>) {
+    onDirty(true);
     setLines(rows.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
   }
 
   const save = useMutation({
     mutationFn: async () => {
       const valid = rows.filter((r) => r.description.trim());
-      for (const r of removed) {
-        const { error } = await supabase.from("invoice_items").delete().eq("id", r.id!);
-        if (error) throw error;
-      }
-      for (const r of valid) {
-        const row = {
-          description: r.description,
-          qty: r.qty,
-          unit_price: r.unit_price,
-          amount: Math.round(r.qty * r.unit_price * 100) / 100,
-        };
-        const { error } = r.id
-          ? await supabase.from("invoice_items").update(row).eq("id", r.id)
-          : await supabase.from("invoice_items").insert({ ...row, invoice_id: invoiceId });
-        if (error) throw error;
-      }
-      const sum = Math.round(valid.reduce((t, r) => t + r.qty * r.unit_price, 0) * 100) / 100;
-      const { error } = await supabase
-        .from("invoices")
-        .update({ subtotal: sum, total: sum })
-        .eq("id", invoiceId);
+      const { error } = await supabase.rpc("save_invoice_draft", { _invoice_id: invoiceId, _lines: valid, _shipment_id: container === "none" ? undefined : container, _due_date: due || undefined, _notes: memo || undefined });
       if (error) throw error;
     },
     onSuccess: () => {
       toast.success("Draft saved");
+      onDirty(false);
       setLines(null);
       onSaved();
     },
@@ -1230,6 +913,9 @@ function DraftItemsEditor({
 
   return (
     <div className="grid gap-2">
+      <div className="grid gap-3 sm:grid-cols-2"><div className="grid gap-2"><Label>Container / shipment</Label><Select value={container} onValueChange={(v) => { setContainer(v); onDirty(true); }}><SelectTrigger aria-label="Invoice container"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="none">Non-cargo / unassigned</SelectItem>{options?.map((s) => <SelectItem key={s.id} value={s.id}>{s.container_no || s.code}</SelectItem>)}</SelectContent></Select></div><div className="grid gap-2"><Label>Due date</Label><Input type="date" value={due} onChange={(e) => { setDue(e.target.value); onDirty(true); }} /></div></div>
+      <Label>Notes</Label><Textarea value={memo} onChange={(e) => { setMemo(e.target.value); onDirty(true); }} />
+
       <div className="flex items-center justify-between">
         <div className="text-xs uppercase tracking-wider text-muted-foreground">
           Line items (draft — edit before issuing)
@@ -1238,7 +924,7 @@ function DraftItemsEditor({
           type="button"
           size="sm"
           variant="outline"
-          onClick={() => setLines([...rows, { description: "", qty: 1, unit_price: 0 }])}
+          onClick={() => { onDirty(true); setLines([...rows, { description: "", qty: 1, unit_price: 0 }]); }}
         >
           <Plus className="mr-1 h-3 w-3" /> Add line
         </Button>
@@ -1278,7 +964,7 @@ function DraftItemsEditor({
             variant="ghost"
             className="col-span-1"
             aria-label="Remove line"
-            onClick={() => setLines(rows.filter((_, i) => i !== idx))}
+            onClick={() => { onDirty(true); setLines(rows.filter((_, i) => i !== idx)); }}
           >
             <Trash2 className="h-4 w-4 text-red-600" />
           </Button>
@@ -1290,7 +976,7 @@ function DraftItemsEditor({
         </span>
         <Button
           size="sm"
-          disabled={!lines || save.isPending}
+          disabled={save.isPending}
           onClick={() => save.mutate()}
         >
           {save.isPending ? "Saving…" : "Save changes"}
