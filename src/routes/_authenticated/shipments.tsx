@@ -583,9 +583,9 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
   return (
     <DialogContent className="max-w-2xl">
       <DialogHeader>
-        <DialogTitle className="flex items-center justify-between gap-2 pr-6">
+        <DialogTitle className="flex flex-wrap items-center justify-between gap-2 pr-6">
           <span className="font-mono">{shipment.code}</span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <StatusBadge tone={statusTone(shipment.status)}>{shipment.status}</StatusBadge>
             {shipment.status !== "closed" && shipment.status !== "cancelled" && (
               <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}>

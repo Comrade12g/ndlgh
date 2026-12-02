@@ -212,10 +212,10 @@ function CounterPage() {
       {!customerId && matches && matches.length > 1 && (
         <Card className="mb-6 max-w-2xl divide-y">
           {matches.map((m) => (
-            <button key={m.id} onClick={() => setCustomerId(m.id)} className="flex w-full justify-between p-3 text-left hover:bg-muted">
+            <Button variant="ghost" key={m.id} onClick={() => { setCustomerId(m.id); setContainerId("all"); setPaymentInvoiceId(""); }} className="flex h-auto w-full justify-between gap-3 whitespace-normal p-3 text-left">
               <span><b className="text-brand-navy">{m.shipping_mark}</b> · {m.full_name}</span>
               <span className="text-muted-foreground">{m.phone}</span>
-            </button>
+            </Button>
           ))}
         </Card>
       )}

@@ -8,7 +8,7 @@ import { LogoLockup } from "@/components/brand/Logo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatusBadge, statusTone } from "@/components/ops/PageHeader";
-import { LogOut, Package, PackageSearch, MapPin, Copy, Receipt, Radar, Settings } from "lucide-react";
+import { LogOut, Package, MapPin, Copy, Receipt, Radar, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { CustomerTrackingCard, type CustomerShipment } from "@/components/tracking/CustomerTrackingCard";
 import { customerMark, buildSupplierText } from "@/lib/warehouse-mark";
@@ -98,33 +98,6 @@ function PortalPage() {
     },
   });
 
-  const { data: myShipments } = useQuery({
-    queryKey: ["portal-shipments"],
-    queryFn: async () => {
-      const { data: u } = await supabase.auth.getUser();
-      if (!u.user) return [];
-      const { data: myPkgs } = await supabase
-        .from("packages")
-        .select("id")
-        .eq("customer_id", u.user.id);
-      const pkgIds = (myPkgs ?? []).map((p) => p.id);
-      if (!pkgIds.length) return [];
-      const { data: links } = await supabase
-        .from("shipment_packages")
-        .select("shipment_id")
-        .in("package_id", pkgIds);
-      const shipmentIds = Array.from(new Set((links ?? []).map((l) => l.shipment_id)));
-      if (!shipmentIds.length) return [];
-      const { data } = await supabase
-        .from("shipments")
-        .select("id, code, mode, status, eta, origin_warehouse")
-        .in("id", shipmentIds)
-        .order("created_at", { ascending: false })
-        .limit(10);
-      return data ?? [];
-    },
-  });
-
   const { data: myDeliveries } = useQuery({
     queryKey: ["portal-deliveries"],
     queryFn: async () => {
@@ -172,6 +145,7 @@ function PortalPage() {
       const { data } = await supabase
         .from("invoices")
         .select("id, number, currency, total, amount_paid, status, due_date")
+        .eq("is_consolidated", false)
         .eq("customer_id", u.user.id)
         .not("status", "in", "(draft,void)")
         .order("issue_date", { ascending: false })
@@ -407,7 +381,7 @@ function PortalPage() {
           <Card className="p-5">
             <div className="mb-3 flex items-center gap-2">
               <Package className="h-5 w-5 text-brand-navy" />
-              <h2 className="font-display text-lg font-bold text-brand-navy">My packages</h2>
+              <h2 className="font-display text-lg font-bold text-brand-navy">Recent packages</h2>
             </div>
             {!myPackages?.length ? (
               <p className="text-sm text-muted-foreground">
@@ -431,37 +405,6 @@ function PortalPage() {
                     <StatusBadge tone={statusTone(p.status)}>
                       {p.status.replace("_", " ")}
                     </StatusBadge>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Card>
-
-          <Card className="p-5">
-            <div className="mb-3 flex items-center gap-2">
-              <PackageSearch className="h-5 w-5 text-brand-navy" />
-              <h2 className="font-display text-lg font-bold text-brand-navy">My shipments</h2>
-            </div>
-            {!myShipments?.length ? (
-              <p className="text-sm text-muted-foreground">
-                Shipments appear here once your packages are consolidated and loaded.
-              </p>
-            ) : (
-              <div className="grid gap-2">
-                {myShipments.map((s) => (
-                  <div
-                    key={s.id}
-                    className="flex items-center justify-between border-b py-2 text-sm last:border-b-0"
-                  >
-                    <div>
-                      <div className="font-mono text-xs font-semibold text-brand-navy">
-                        {s.code}
-                      </div>
-                      <div className="text-xs text-muted-foreground">
-                        {s.mode.replace("_", " ")} {s.eta ? `· ETA ${s.eta}` : ""}
-                      </div>
-                    </div>
-                    <StatusBadge tone={statusTone(s.status)}>{s.status}</StatusBadge>
                   </div>
                 ))}
               </div>

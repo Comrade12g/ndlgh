@@ -46,8 +46,10 @@
 - [x] Accra arrival list upload/paste updates customer portal, optional SMS, no auto invoices
 
 ## Container billing and portal (Dec 2026)
-- [ ] Container-scoped editable USD drafts, safe legacy review and issue validation
-- [ ] Voyage details in invoices and PDF; shipment manifest and customer billing list
-- [ ] Shipment-focused portal with cargo, issued invoices, PDF and receipts
-- [ ] Atomic invoice payments and container-specific paid-cargo release
-- [ ] Verify rules, signed-in screens and small-screen layout
+- [x] Container-scoped editable USD drafts, safe legacy review and issue validation
+- [x] Voyage details in invoices and PDF; shipment manifest and customer billing list
+- [x] Shipment-focused portal with cargo, issued invoices, PDF and receipts
+- [x] Atomic invoice payments and container-specific paid-cargo release
+- [x] Verify unit and rollback-only database rules; inspect invoice list at 712px
+- [ ] Full signed-in issue → payment → release and customer portal visual checks (additional test-account access declined)
+- [ ] Review existing ambiguous container assignments (owner must confirm the correct historical voyages)

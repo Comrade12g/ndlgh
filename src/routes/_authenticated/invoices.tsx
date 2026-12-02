@@ -190,7 +190,7 @@ function InvoicesPage() {
           />
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[960px] text-sm">
               <thead className="bg-muted/60 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 text-left">Number</th>
@@ -212,7 +212,7 @@ function InvoicesPage() {
                       className="cursor-pointer border-t hover:bg-muted/30"
                       onClick={() => setDetailId(inv.id)}
                     >
-                      <td className="px-4 py-3 font-mono text-xs font-bold text-brand-navy">
+                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs font-bold text-brand-navy">
                         {inv.number}
                         {inv.billing_review_reason && <div className="mt-1 font-sans text-xs text-destructive">Review assignment</div>}
                       </td>
@@ -296,7 +296,7 @@ function NewInvoiceDialog({ onDone }: { onDone: (id: string) => void }) {
       const validItems = items.filter((i) => i.description.trim());
       if (!validItems.length) throw new Error("Add at least one line item");
 
-      const { data: id, error } = await supabase.rpc("create_manual_invoice_draft", { _customer_id: customerId, _lines: validItems, _shipment_id: shipmentId === "none" ? undefined : shipmentId, _due_date: dueDate || undefined, _notes: notes || undefined });
+      const { data: id, error } = await supabase.rpc("create_manual_invoice_draft", { _customer_id: customerId, _lines: validItems, ...(shipmentId !== "none" ? { _shipment_id: shipmentId } : {}), ...(dueDate ? { _due_date: dueDate } : {}), ...(notes ? { _notes: notes } : {}) });
       if (error) throw error;
       if (!id) throw new Error("Invoice not created");
       return { id };
@@ -776,7 +776,7 @@ function RecordPaymentDialog({
     mutationFn: async () => {
       const amt = Number(amount);
       if (!amt || amt <= 0) throw new Error("Enter a valid amount");
-      const { data: receiptId, error } = await supabase.rpc("record_invoice_payment", { _invoice_id: invoiceId, _amount: amt, _method: method, _reference: reference || undefined, _notes: notes || undefined, _request_id: requestId });
+      const { data: receiptId, error } = await supabase.rpc("record_invoice_payment", { _invoice_id: invoiceId, _amount: amt, _method: method, ...(reference ? { _reference: reference } : {}), ...(notes ? { _notes: notes } : {}), _request_id: requestId });
       if (error) throw error;
       return { amt, outstanding: Math.max(0, maxAmount - amt), receiptId };
     },
@@ -899,7 +899,7 @@ function DraftItemsEditor({
   const save = useMutation({
     mutationFn: async () => {
       const valid = rows.filter((r) => r.description.trim());
-      const { error } = await supabase.rpc("save_invoice_draft", { _invoice_id: invoiceId, _lines: valid, _shipment_id: container === "none" ? undefined : container, _due_date: due || undefined, _notes: memo || undefined });
+      const { error } = await supabase.rpc("save_invoice_draft", { _invoice_id: invoiceId, _lines: valid, ...(container !== "none" ? { _shipment_id: container } : {}), ...(due ? { _due_date: due } : {}), ...(memo ? { _notes: memo } : {}) });
       if (error) throw error;
     },
     onSuccess: () => {

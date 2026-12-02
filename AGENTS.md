@@ -19,4 +19,8 @@
 - Customer password reset sends a one-time SMS code (hashed in password_reset_codes, 15 min, 5 tries); the password changes only when the code is confirmed, so strangers can't lock customers out.
 - has_role/is_staff answer only for the caller (admins and server excepted); JSON-LD built from stored content must escape `<` as \u003c.
 - Sales commission: customers are credited via sales_referrals when a sales role creates them; get_sales_commission computes $5 per CBM shipped (parcels loaded or later) so payouts derive from package status, not stored totals.
-- Invoices are USD-only, enforced by a DB trigger (fn_invoice_usd_only); auto drafts stay editable in the invoice dialog until staff issue them.
+- Container billing is enforced in PostgreSQL: prepare_container_invoices preserves reviewed draft prices, excludes already issued cargo and never issues automatically; intake no longer creates invoices, so warehouse-only cargo stays unbilled.
+- Draft edits and payments use atomic authenticated database RPCs; payment request IDs are persisted as receipt IDs to prevent duplicate retry charges.
+- Cargo collection is checked against a paid invoice and a single shipment assignment in the database, not the customer's global balance; counter releases retain an audit record.
+- Legacy invoices remain financially unchanged and expose billing_review_reason for ambiguous assignments; never silently split issued invoices or overwrite payment history.
+- PortalVoyages groups customer-scoped RLS cargo by shipment; shared invoice-download reads persisted lines and voyage details for staff and customer PDFs.
