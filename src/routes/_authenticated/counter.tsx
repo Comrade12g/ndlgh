@@ -1,3 +1,4 @@
+import { printReceipt, type ReceiptLine } from "@/lib/print-receipt";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -110,6 +111,7 @@ function CounterPage() {
       let remaining = Number(payAmount);
       if (!remaining || remaining <= 0) throw new Error("Enter amount received");
       const { data: u } = await supabase.auth.getUser();
+      const lines: ReceiptLine[] = [];
       // Apply payment to oldest open invoices first.
       for (const inv of invoices) {
         if (remaining <= 0) break;
@@ -127,6 +129,7 @@ function CounterPage() {
           received_by: u.user?.id,
         });
         if (error) throw error;
+        lines.push({ invoice: inv.number ?? "Invoice", amount: amt, currency: inv.currency });
         const paid = Number(inv.amount_paid) + amt;
         await supabase
           .from("invoices")
@@ -143,9 +146,26 @@ function CounterPage() {
           created_by: u.user?.id,
         });
       }
+      return lines;
     },
-    onSuccess: () => {
+    onSuccess: (lines) => {
       toast.success("Payment recorded");
+      const prof = file?.profile;
+      const left = invoices.reduce<Record<string, number>>((a, i) => {
+        const got = lines.filter((l) => l.invoice === i.number).reduce((s, l) => s + l.amount, 0);
+        a[i.currency] = (a[i.currency] ?? 0) + Math.max(0, outstanding(i.total, i.amount_paid) - got);
+        return a;
+      }, {});
+      printReceipt({
+        receiptNo: `RCT-${Date.now().toString().slice(-8)}`,
+        date: new Date().toLocaleString(),
+        customerName: prof?.full_name ?? "Customer",
+        mark: prof?.shipping_mark ?? null,
+        method,
+        reference: reference || null,
+        lines,
+        balance: Object.entries(left).filter(([, v]) => v > 0).map(([c, v]) => `${c} ${v.toFixed(2)}`).join(", ") || null,
+      });
       setPayAmount("");
       setReference("");
       qc.invalidateQueries({ queryKey: ["counter-file", customerId] });

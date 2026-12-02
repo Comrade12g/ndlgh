@@ -673,7 +673,7 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
               No packages loaded yet.
             </div>
           ) : (
-            <div className="rounded-md border">
+            <div className="max-h-[40vh] overflow-y-auto rounded-md border">
               {loadedPackages.map((p) => (
                 <div
                   key={p.id}
@@ -752,13 +752,13 @@ function AddPackagesDialog({
 
       let q = supabase
         .from("packages")
-        .select("id, tracking_code, shipping_mark, description, weight_kg, cbm, status")
+        .select("id, tracking_code, external_tracking, shipping_mark, description, weight_kg, cbm, status")
         .in("status", ["received", "weighed"])
         .order("received_at", { ascending: false })
         .limit(300);
       if (originWarehouse) q = q.eq("warehouse_code", originWarehouse);
       const term = sanitizePostgrestTerm(search);
-      if (term) q = q.or(`tracking_code.ilike.%${term}%,shipping_mark.ilike.%${term}%`);
+      if (term) q = q.or(`tracking_code.ilike.%${term}%,external_tracking.ilike.%${term}%,shipping_mark.ilike.%${term}%`);
       const { data, error } = await q;
       if (error) throw error;
       return (data ?? []).filter((p) => !linkedIds.has(p.id));
@@ -801,13 +801,22 @@ function AddPackagesDialog({
         <div className="relative">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Search tracking code or shipping mark…"
+            placeholder="Search supplier tracking, NDL code or shipping mark…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
         </div>
-        <div className="max-h-80 overflow-y-auto rounded-md border">
+        {!!available?.length && (
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">{selected.size} of {available.length} selected</span>
+            <div className="flex gap-2">
+              <Button type="button" size="sm" variant="outline" onClick={() => setSelected(new Set(available.map((p) => p.id)))}>Select all</Button>
+              <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>Clear</Button>
+            </div>
+          </div>
+        )}
+        <div className="max-h-[50vh] overflow-y-auto rounded-md border">
           {isLoading ? (
             <div className="p-6 text-center text-sm text-muted-foreground">Loading…</div>
           ) : !available?.length ? (
@@ -823,7 +832,7 @@ function AddPackagesDialog({
                 <Checkbox checked={selected.has(p.id)} onCheckedChange={() => toggle(p.id)} />
                 <div className="flex-1">
                   <div className="font-mono text-xs font-semibold text-brand-navy">
-                    {p.tracking_code}
+                    {p.external_tracking || p.tracking_code}
                   </div>
                   <div className="text-xs text-muted-foreground">
                     {p.shipping_mark ?? "unmatched"} · {p.description ?? ""} ·{" "}

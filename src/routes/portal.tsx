@@ -1,3 +1,4 @@
+import { printReceipt } from "@/lib/print-receipt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { redirect } from "@tanstack/react-router";
 import { lovable } from "@/integrations/lovable";
@@ -87,7 +88,7 @@ function PortalPage() {
       if (!u.user) return [];
       const { data } = await supabase
         .from("packages")
-        .select("id, tracking_code, description, status, pieces, weight_kg, received_at")
+        .select("id, tracking_code, external_tracking, description, status, pieces, weight_kg, received_at")
         .eq("customer_id", u.user.id)
         .order("received_at", { ascending: false })
         .limit(10);
@@ -146,6 +147,21 @@ function PortalPage() {
     },
   });
 
+  const { data: myPayments } = useQuery({
+    queryKey: ["portal-payments"],
+    queryFn: async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return [];
+      const { data } = await supabase
+        .from("payments")
+        .select("id, amount, currency, method, reference, received_at, invoices(number)")
+        .eq("customer_id", u.user.id)
+        .order("received_at", { ascending: false })
+        .limit(10);
+      return data ?? [];
+    },
+  });
+
   const { data: myInvoices } = useQuery({
     queryKey: ["portal-invoices"],
     queryFn: async () => {
@@ -155,6 +171,7 @@ function PortalPage() {
         .from("invoices")
         .select("id, number, currency, total, amount_paid, status, due_date")
         .eq("customer_id", u.user.id)
+        .not("status", "in", "(draft,void)")
         .order("issue_date", { ascending: false })
         .limit(10);
       return data ?? [];
@@ -402,7 +419,7 @@ function PortalPage() {
                   >
                     <div>
                       <div className="font-mono text-xs font-semibold text-brand-navy">
-                        {p.tracking_code}
+                        {p.external_tracking || p.tracking_code}
                       </div>
                       <div className="text-xs text-muted-foreground">
                         {p.description ?? `${p.pieces} pcs, ${Number(p.weight_kg).toFixed(1)}kg`}
@@ -508,6 +525,25 @@ function PortalPage() {
                       </div>
                     </div>
                     <StatusBadge tone={statusTone(inv.status)}>{inv.status}</StatusBadge>
+                  </div>
+                ))}
+              </div>
+            )}
+            {!!myPayments?.length && (
+              <div className="mt-4 border-t pt-3">
+                <h3 className="mb-2 text-sm font-bold text-brand-navy">My receipts</h3>
+                {myPayments.map((pm) => (
+                  <div key={pm.id} className="flex items-center justify-between py-1 text-sm">
+                    <span>{new Date(pm.received_at).toLocaleDateString()} · {pm.currency} {Number(pm.amount).toFixed(2)}</span>
+                    <Button size="sm" variant="outline" onClick={() => printReceipt({
+                      receiptNo: `RCT-${pm.id.slice(0, 8).toUpperCase()}`,
+                      date: new Date(pm.received_at).toLocaleString(),
+                      customerName: profile?.full_name ?? "Customer",
+                      mark: profile?.shipping_mark ?? null,
+                      method: pm.method,
+                      reference: pm.reference,
+                      lines: [{ invoice: (pm.invoices as { number: string | null } | null)?.number ?? "Payment", amount: Number(pm.amount), currency: pm.currency }],
+                    })}>Receipt</Button>
                   </div>
                 ))}
               </div>
