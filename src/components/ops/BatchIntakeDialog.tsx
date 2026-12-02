@@ -87,7 +87,7 @@ export function BatchIntakeDialog({ onDone }: { onDone: () => void }) {
           event: "package_received",
           message: waTemplates.packageReceived(
             customer.full_name ?? "there",
-            data.map((d) => d.tracking_code).join(", "),
+            lines.map((l) => l.external_tracking).join(", "),
             wh,
             {
               courier: lines.map((l) => l.external_tracking).join(", "),

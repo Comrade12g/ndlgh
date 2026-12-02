@@ -199,7 +199,7 @@ function CounterPage() {
       <h2 style="margin:0">NDL Gate Pass</h2><p>${new Date().toLocaleString()}</p>
       <p><b>${esc(pf.shipping_mark)}</b> · ${esc(pf.full_name)} · ${esc(pf.phone)}</p>
       <table><tr><th>Ref</th><th>Pcs</th><th>CBM</th><th>Kg</th></tr>
-      ${rows.map((r) => `<tr><td>${esc(r.tracking_code)}</td><td>${esc(r.pieces)}</td><td>${Number(r.cbm).toFixed(3)}</td><td>${esc(r.weight_kg)}</td></tr>`).join("")}
+      ${rows.map((r) => `<tr><td>${esc(r.external_tracking || r.tracking_code)}</td><td>${esc(r.pieces)}</td><td>${Number(r.cbm).toFixed(3)}</td><td>${esc(r.weight_kg)}</td></tr>`).join("")}
       </table><p>Balance at release: ${owes ? Object.entries(balances).map(([c, v]) => `${c} ${v.toFixed(2)}`).join(", ") : "Fully paid"}</p>
       <p style="margin-top:40px">Released by: __________ &nbsp; Customer sign: __________</p>
       <script>window.print()</script></body></html>`);
@@ -293,7 +293,7 @@ function CounterPage() {
                             aria-label={`Select ${p.tracking_code}`}
                           />
                         </td>
-                        <td className="font-mono">{p.tracking_code}</td>
+                        <td className="font-mono">{p.external_tracking || p.tracking_code}</td>
                         <td>{p.description ?? "—"}</td>
                         <td>{p.pieces}</td>
                         <td>{Number(p.cbm).toFixed(3)}</td>
@@ -323,7 +323,7 @@ function CounterPage() {
                   <div className="flex flex-wrap gap-2">
                     {[...transit, ...china].map((p) => (
                       <span key={p.id} className="flex items-center gap-2 rounded border px-2 py-1 text-xs">
-                        <span className="font-mono">{p.tracking_code}</span>
+                        <span className="font-mono">{p.external_tracking || p.tracking_code}</span>
                         <StatusBadge tone={statusTone(p.status)}>{p.status.replace(/_/g, " ")}</StatusBadge>
                       </span>
                     ))}

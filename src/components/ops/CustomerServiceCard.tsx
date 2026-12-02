@@ -212,7 +212,7 @@ export function CustomerServiceCard({ c, onBack }: { c: CsCustomer; onBack: () =
             {(data?.packages ?? []).map((p) => (
               <li key={p.id} className="py-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-xs font-bold text-brand-navy">{p.tracking_code}</span>
+                  <span className="font-mono text-xs font-bold text-brand-navy">{p.external_tracking || p.tracking_code}</span>
                   <StatusBadge tone={statusTone(p.status)}>{p.status.replace(/_/g, " ")}</StatusBadge>
                 </div>
                 <div className="text-sm">{p.description ?? "—"}</div>

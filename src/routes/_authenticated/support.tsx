@@ -137,7 +137,7 @@ function SupportPage() {
                       className="w-full px-4 py-3 text-left hover:bg-muted/30 disabled:cursor-default"
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-mono text-xs font-bold text-brand-navy">{p.tracking_code}</span>
+                        <span className="font-mono text-xs font-bold text-brand-navy">{p.external_tracking || p.tracking_code}</span>
                         <StatusBadge tone={statusTone(p.status)}>{p.status.replace(/_/g, " ")}</StatusBadge>
                       </div>
                       <div className="mt-1 text-sm text-brand-navy">{p.description ?? "—"}</div>

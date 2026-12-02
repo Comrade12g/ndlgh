@@ -432,7 +432,7 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
       if (!ids.length) return [];
       const { data } = await supabase
         .from("packages")
-        .select("id, tracking_code, shipping_mark, description, weight_kg, cbm, status")
+        .select("id, tracking_code, external_tracking, shipping_mark, description, weight_kg, cbm, status")
         .in("id", ids);
       return data ?? [];
     },
@@ -681,7 +681,7 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
                 >
                   <div>
                     <div className="font-mono text-xs font-semibold text-brand-navy">
-                      {p.tracking_code}
+                      {p.external_tracking || p.tracking_code}
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {p.shipping_mark ?? "unmatched"} · {Number(p.weight_kg).toFixed(1)}kg ·{" "}

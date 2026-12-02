@@ -49,12 +49,12 @@ function PackagesPage() {
       let q = supabase
         .from("packages")
         .select(
-          "id, tracking_code, shipping_mark, warehouse_code, description, weight_kg, cbm, pieces, status, received_at, customer_id",
+          "id, tracking_code, external_tracking, shipping_mark, warehouse_code, description, weight_kg, cbm, pieces, status, received_at, customer_id",
         )
         .order("received_at", { ascending: false })
         .limit(200);
       const term = sanitizePostgrestTerm(search);
-      if (term) q = q.or(`shipping_mark.ilike.%${term}%,tracking_code.ilike.%${term}%`);
+      if (term) q = q.or(`shipping_mark.ilike.%${term}%,external_tracking.ilike.%${term}%,tracking_code.ilike.%${term}%`);
       const { data, error } = await q;
       if (error) throw error;
       const rows = data ?? [];
@@ -116,7 +116,7 @@ function PackagesPage() {
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Shipping mark or tracking code…"
+            placeholder="Shipping mark or supplier tracking (快递单号)…"
             className="pl-9"
           />
         </div>
@@ -150,7 +150,7 @@ function PackagesPage() {
                 {packages.map((p) => (
                   <tr key={p.id} className="border-t hover:bg-muted/30">
                     <td className="px-4 py-3 font-mono text-xs text-brand-navy">
-                      {p.tracking_code}
+                      {p.external_tracking || p.tracking_code}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-brand-orange">
                       {p.shipping_mark ?? "—"}
@@ -190,7 +190,7 @@ function PackagesPage() {
                               onClick={() => {
                                 const msg = waTemplates.packageReceived(
                                   p.customer?.full_name ?? "there",
-                                  p.tracking_code,
+                                  p.external_tracking || p.tracking_code,
                                   p.warehouse_code ?? "our",
                                 );
                                 if (!openWhatsApp(p.customer?.phone, msg))
@@ -207,7 +207,7 @@ function PackagesPage() {
                               onClick={async () => {
                                 const msg = waTemplates.packageReceived(
                                   p.customer?.full_name ?? "there",
-                                  p.tracking_code,
+                                  p.external_tracking || p.tracking_code,
                                   p.warehouse_code ?? "our",
                                 );
                                 if (await copyToClipboard(msg)) toast.success("Message copied");
@@ -371,10 +371,10 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
         const first = (res.customer.full_name ?? "there").split(" ")[0];
         const mark = form.shipping_mark.trim().toUpperCase();
         const msg = isAir
-          ? `Hello ${first}, your air cargo parcel has arrived at NDL Accra! Weight: ${form.weight_kg} kg (${airCategory === "special" ? "Special" : "Normal"} goods). Total: $${(airRate * form.weight_kg).toFixed(2)}. Mark: ${mark}. Ref: ${res.package.tracking_code}. Reply on WhatsApp to arrange collection or delivery.\n\n— NDL (Next Day Logistics)\nPortal: https://www.ndlgh.com/portal\nWhatsApp: 0500229352`
+          ? `Hello ${first}, your air cargo parcel has arrived at NDL Accra! Weight: ${form.weight_kg} kg (${airCategory === "special" ? "Special" : "Normal"} goods). Total: $${(airRate * form.weight_kg).toFixed(2)}. Mark: ${mark}. Tracking: ${trackingText || res.package.tracking_code}. Reply on WhatsApp to arrange collection or delivery.\n\n— NDL (Next Day Logistics)\nPortal: https://www.ndlgh.com/portal\nWhatsApp: 0500229352`
           : waTemplates.packageReceived(
           res.customer.full_name ?? "there",
-          res.package.tracking_code,
+          trackingText || res.package.tracking_code,
           res.warehouse,
           {
             courier: trackingText,
@@ -689,7 +689,7 @@ function EditPackageDialog({ id, onDone }: { id: string; onDone: () => void }) {
       <DialogHeader>
         <DialogTitle className="flex items-center gap-2">
           <PackageIcon className="h-5 w-5 text-brand-orange" />
-          Edit {pkg?.tracking_code}
+          Edit {pkg?.external_tracking || pkg?.tracking_code}
         </DialogTitle>
       </DialogHeader>
       {locked && (

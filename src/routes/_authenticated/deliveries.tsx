@@ -175,7 +175,7 @@ function useArrivedPackages(customerId: string) {
       const linkedIds = new Set((linked ?? []).map((l) => l.package_id));
       const { data, error } = await supabase
         .from("packages")
-        .select("id, tracking_code, shipping_mark, description, weight_kg, cbm")
+        .select("id, tracking_code, external_tracking, shipping_mark, description, weight_kg, cbm")
         .eq("customer_id", customerId)
         .eq("status", "arrived_gh");
       if (error) throw error;
@@ -341,7 +341,7 @@ function NewDeliveryDialog({ onDone }: { onDone: () => void }) {
                       onCheckedChange={() => toggle(p.id)}
                     />
                     <span className="font-mono font-semibold text-brand-navy">
-                      {p.tracking_code}
+                      {p.external_tracking || p.tracking_code}
                     </span>
                     <span className="text-muted-foreground">
                       {p.description ?? ""} · {Number(p.weight_kg).toFixed(1)}kg
@@ -502,7 +502,7 @@ function DeliveryDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
       if (!ids.length) return [];
       const { data } = await supabase
         .from("packages")
-        .select("id, tracking_code, description, weight_kg, cbm")
+        .select("id, tracking_code, external_tracking, description, weight_kg, cbm")
         .in("id", ids);
       return data ?? [];
     },
@@ -723,7 +723,7 @@ function DeliveryDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
                 >
                   <div>
                     <span className="font-mono font-semibold text-brand-navy">
-                      {p.tracking_code}
+                      {p.external_tracking || p.tracking_code}
                     </span>
                     <span className="ml-2 text-muted-foreground">
                       {p.description ?? ""} · {Number(p.weight_kg).toFixed(1)}kg
@@ -860,7 +860,7 @@ function AddPackagesToDeliveryDialog({
                 className="flex cursor-pointer items-center gap-2 border-b px-3 py-2 text-xs last:border-b-0 hover:bg-muted/40"
               >
                 <Checkbox checked={selected.has(p.id)} onCheckedChange={() => toggle(p.id)} />
-                <span className="font-mono font-semibold text-brand-navy">{p.tracking_code}</span>
+                <span className="font-mono font-semibold text-brand-navy">{p.external_tracking || p.tracking_code}</span>
                 <span className="text-muted-foreground">
                   {p.description ?? ""} · {Number(p.weight_kg).toFixed(1)}kg
                 </span>

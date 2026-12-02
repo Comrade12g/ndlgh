@@ -92,7 +92,7 @@ export function GlobalSearch() {
                     </Group>
                     <Group title="Packages">
                       {data.packages.map((p) => (
-                        <Row key={p.id} icon={Package} main={`${p.tracking_code} · ${p.shipping_mark ?? "unmatched"}`}
+                        <Row key={p.id} icon={Package} main={`${p.external_tracking || p.tracking_code} · ${p.shipping_mark ?? "unmatched"}`}
                           sub={`${p.external_tracking ?? ""} ${p.description ?? ""} · ${p.status}`} />
                       ))}
                     </Group>
@@ -144,7 +144,7 @@ function CustomerCard({ c, onBack }: { c: Customer; onBack: () => void }) {
     queryKey: ["customer-card", c.id],
     queryFn: async () => {
       const [p, i] = await Promise.all([
-        supabase.from("packages").select("id, tracking_code, description, status, weight_kg, cbm, received_at")
+        supabase.from("packages").select("id, tracking_code, external_tracking, description, status, weight_kg, cbm, received_at")
           .eq("customer_id", c.id).order("received_at", { ascending: false }).limit(20),
         supabase.from("invoices").select("id, number, total, amount_paid, currency, status")
           .eq("customer_id", c.id).order("created_at", { ascending: false }).limit(20),
@@ -182,7 +182,7 @@ function CustomerCard({ c, onBack }: { c: Customer; onBack: () => void }) {
       <div className="max-h-56 overflow-y-auto rounded-md border text-sm">
         {(data?.packages ?? []).map((p) => (
           <div key={p.id} className="flex justify-between border-b px-3 py-2 last:border-0">
-            <span className="font-mono text-xs">{p.tracking_code}</span>
+            <span className="font-mono text-xs">{p.external_tracking || p.tracking_code}</span>
             <span className="truncate px-2">{p.description ?? ""}</span>
             <span className="text-xs text-muted-foreground">{p.status}</span>
           </div>
