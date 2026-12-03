@@ -18,6 +18,7 @@ import { RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/eta-board")({
+  head: () => ({ meta: [{"title": "Shipment arrival board | NDL Ops"}, {"name": "description", "content": "Review NDL shipment schedules and estimated arrivals."}, {"property": "og:title", "content": "Shipment arrival board | NDL Ops"}, {"property": "og:description", "content": "Review NDL shipment schedules and estimated arrivals."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: TrackingBoard,
 });
 

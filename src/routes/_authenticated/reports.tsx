@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/ops/PageHeader";
 import { Package, Ship, Users, TrendingUp, Truck, ShoppingBag } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/reports")({
+  head: () => ({ meta: [{"title": "Operations reports | NDL Ops"}, {"name": "description", "content": "Review NDL cargo, shipment and financial reports."}, {"property": "og:title", "content": "Operations reports | NDL Ops"}, {"property": "og:description", "content": "Review NDL cargo, shipment and financial reports."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: ReportsPage,
 });
 

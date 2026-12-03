@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/sales-commission")({
+  head: () => ({ meta: [{"title": "Sales commission | NDL Ops"}, {"name": "description", "content": "Review NDL referred customers and shipped cargo commissions."}, {"property": "og:title", "content": "Sales commission | NDL Ops"}, {"property": "og:description", "content": "Review NDL referred customers and shipped cargo commissions."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: SalesCommissionPage,
 });
 

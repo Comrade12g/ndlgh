@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/treasury/accounts")({
+  head: () => ({ meta: [{"title": "Treasury accounts | NDL Ops"}, {"name": "description", "content": "Review NDL treasury accounts and exchange rate records."}, {"property": "og:title", "content": "Treasury accounts | NDL Ops"}, {"property": "og:description", "content": "Review NDL treasury accounts and exchange rate records."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: TreasuryPage,
 });
 

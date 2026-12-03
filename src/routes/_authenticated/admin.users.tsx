@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/admin/users")({
+  head: () => ({ meta: [{"title": "Staff accounts | NDL Ops"}, {"name": "description", "content": "Manage NDL staff accounts and access."}, {"property": "og:title", "content": "Staff accounts | NDL Ops"}, {"property": "og:description", "content": "Manage NDL staff accounts and access."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: AdminUsersPage,
 });
 

@@ -33,6 +33,7 @@ import { sanitizePostgrestTerm } from "@/lib/utils";
 import { notifyCustomer } from "@/lib/notifications";
 
 export const Route = createFileRoute("/_authenticated/packages")({
+  head: () => ({ meta: [{"title": "Cargo packages | NDL Ops"}, {"name": "description", "content": "Manage NDL cargo intake and supplier tracking."}, {"property": "og:title", "content": "Cargo packages | NDL Ops"}, {"property": "og:description", "content": "Manage NDL cargo intake and supplier tracking."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: PackagesPage,
 });
 

@@ -23,6 +23,7 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/admin/guides")({
+  head: () => ({ meta: [{"title": "Shipping guide management | NDL Ops"}, {"name": "description", "content": "Manage NDL shipping guides and published information."}, {"property": "og:title", "content": "Shipping guide management | NDL Ops"}, {"property": "og:description", "content": "Manage NDL shipping guides and published information."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: AdminGuidesPage,
 });
 

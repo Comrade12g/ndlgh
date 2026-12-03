@@ -6,6 +6,7 @@ import { PageHeader, EmptyState, StatusBadge } from "@/components/ops/PageHeader
 import { formatDistanceToNow } from "date-fns";
 
 export const Route = createFileRoute("/_authenticated/admin/audit")({
+  head: () => ({ meta: [{"title": "Staff audit log | NDL Ops"}, {"name": "description", "content": "Review NDL invitation and staff activity records."}, {"property": "og:title", "content": "Staff audit log | NDL Ops"}, {"property": "og:description", "content": "Review NDL invitation and staff activity records."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: AuditLogPage,
 });
 

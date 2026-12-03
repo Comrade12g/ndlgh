@@ -20,6 +20,7 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/admin/gallery")({
+  head: () => ({ meta: [{"title": "Photo management | NDL Ops"}, {"name": "description", "content": "Manage NDL website photography and gallery entries."}, {"property": "og:title", "content": "Photo management | NDL Ops"}, {"property": "og:description", "content": "Manage NDL website photography and gallery entries."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: AdminGalleryPage,
 });
 

@@ -33,6 +33,20 @@ describe("invoice payment instructions", () => {
     expect(invoice.total).toBe(100);
     expect(invoice.amountPaid).toBe(0);
   });
+  it("preserves reviewed cargo rates and payment history when formatting supplier tracking", () => {
+    const reviewed = {
+      ...invoice, subtotal: 6696, total: 6696, amountPaid: 170.5,
+      items: [{ description: "Slippers — PKG-4675B150-E", qty: 24.349, unitPrice: 275, amount: 6696,
+        package: { trackingCode: "PKG-4675B150-E", externalTracking: "777458715770687/79154712634233", description: "Slippers", weightKg: 100, cbm: 24.349, pieces: 23, notes: null } }],
+      payments: [{ date: "2026-12-03", method: "bank_transfer", amount: 170.5, reference: "RECEIPT-1" }],
+    };
+    const before = structuredClone(reviewed);
+    createInvoicePdf(reviewed);
+    expect(reviewed).toEqual(before);
+    expect(reviewed.items[0]?.unitPrice).toBe(275);
+    expect(reviewed.total).toBe(6696);
+    expect(reviewed.payments[0]?.amount).toBe(170.5);
+  });
   it("keeps payment instructions readable on long invoices", () => {
     const doc = createInvoicePdf({ ...invoice, items: Array.from({ length: 70 }, () => invoice.items[0]).filter((item) => item !== undefined) });
     expect(doc.getNumberOfPages()).toBeGreaterThan(1);

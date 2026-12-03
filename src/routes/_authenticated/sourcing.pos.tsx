@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/sourcing/pos")({
+  head: () => ({ meta: [{"title": "Purchase orders | NDL Ops"}, {"name": "description", "content": "Manage NDL sourcing and China purchase orders."}, {"property": "og:title", "content": "Purchase orders | NDL Ops"}, {"property": "og:description", "content": "Manage NDL sourcing and China purchase orders."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: SourcingPage,
 });
 

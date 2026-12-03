@@ -15,7 +15,7 @@
 - The customer portal renders the shared ContainerBookings form and list; the staff menu links to the existing containers route for all staff, matching its existing access policy.
 - Public container booking validates any supplied session and derives signed-in ownership server-side; guest requests use separate staff-only storage, while staff booking uses authenticated RLS and an explicit staff check.
 - Dashboard CBM totals use paginated RLS-protected package reads and shared cargo-stage calculations, so imported volumes are included without changing billing.
-- Invoice PDF generation separates document creation from browser download and reads payment instructions from BUSINESS, so account details stay centralized and can be verified without modifying billing.
+- Invoice PDF generation separates pure document creation from async branded browser download, uses shared print-theme tokens and BUSINESS payment instructions, and only cleans identifiers in presentation so stored billing stays unchanged.
 - Customer password reset sends a one-time SMS code (hashed in password_reset_codes, 15 min, 5 tries); the password changes only when the code is confirmed, so strangers can't lock customers out.
 - has_role/is_staff answer only for the caller (admins and server excepted); JSON-LD built from stored content must escape `<` as \u003c.
 - Sales commission: customers are credited via sales_referrals when a sales role creates them; get_sales_commission computes $5 per CBM shipped (parcels loaded or later) so payouts derive from package status, not stored totals.

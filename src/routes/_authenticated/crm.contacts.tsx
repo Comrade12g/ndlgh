@@ -31,6 +31,7 @@ import { getErrorMessage } from "@/lib/errors";
 import { notifyCustomer } from "@/lib/notifications";
 
 export const Route = createFileRoute("/_authenticated/crm/contacts")({
+  head: () => ({ meta: [{"title": "Customer contacts | NDL Ops"}, {"name": "description", "content": "Manage NDL customer, supplier and lead contacts."}, {"property": "og:title", "content": "Customer contacts | NDL Ops"}, {"property": "og:description", "content": "Manage NDL customer, supplier and lead contacts."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: ContactsPage,
 });
 

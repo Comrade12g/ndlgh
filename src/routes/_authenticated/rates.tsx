@@ -29,6 +29,7 @@ import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
 
 export const Route = createFileRoute("/_authenticated/rates")({
+  head: () => ({ meta: [{"title": "Freight rates | NDL Ops"}, {"name": "description", "content": "Manage NDL freight rate records and shipping modes."}, {"property": "og:title", "content": "Freight rates | NDL Ops"}, {"property": "og:description", "content": "Manage NDL freight rate records and shipping modes."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: RatesPage,
 });
 

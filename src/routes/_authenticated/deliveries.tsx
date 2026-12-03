@@ -31,6 +31,7 @@ import { ensureContactShadow } from "@/lib/ensureContactShadow";
 import { notifyCustomer, type NotificationEvent } from "@/lib/notifications";
 
 export const Route = createFileRoute("/_authenticated/deliveries")({
+  head: () => ({ meta: [{"title": "Cargo deliveries | NDL Ops"}, {"name": "description", "content": "Manage NDL delivery schedules and cargo handovers."}, {"property": "og:title", "content": "Cargo deliveries | NDL Ops"}, {"property": "og:description", "content": "Manage NDL delivery schedules and cargo handovers."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
   component: DeliveriesPage,
 });
 

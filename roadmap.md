@@ -1,4 +1,8 @@
 # Roadmap
+## Invoice document redesign (Dec 2026)
+- [x] Official letterhead, readable supplier tracking, compact voyage details and payment/total summary
+- [x] PDF visual QA: actual INV-001036 fits one page; long invoices and browser logo/download checked; stray tracking quotes and separator wrapping corrected
+- [ ] Verify signed-in invoice-list download (owner has no matching app account; additional test access previously declined)
 ## Guest and staff container bookings
 - [x] Add secure guest booking requests without changing existing customer bookings
 - [x] Add public booking page and staff booking form
