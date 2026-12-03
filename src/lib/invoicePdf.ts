@@ -40,7 +40,7 @@ export function createInvoicePdf(data: InvoicePdfData, logoDataUrl?: string): js
   const m = 40; const width = w - m * 2; const bottom = h - 48;
   const money = (n: number) => `USD ${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   doc.setProperties({ title: `${data.number} | ${BUSINESS.name}`, author: BUSINESS.name, subject: "USD freight invoice" });
-  function text(value: string | string[], x: number, y: number, size = 9, color: string = T.ink, bold = false, align: "left" | "right" = "left") {
+  function text(value: string | string[], x: number, y: number, size = 9, color: string = T.ink, bold = false, align: "left" | "right" | "center" = "left") {
     doc.setFont("helvetica", bold ? "bold" : "normal"); doc.setFontSize(size); doc.setTextColor(color);
     doc.text(value, x, y, { align });
   }
@@ -108,31 +108,51 @@ export function createInvoicePdf(data: InvoicePdfData, logoDataUrl?: string): js
       y = endTable() + 18;
     }
   }
-  // A single cargo/charge table avoids printing the same cargo and tracking twice.
+  // Packing list carries physical cargo only; charges live in the accounting table (Speed Cargo style).
+  const cargo = data.items.filter((item) => item.package);
+  const extras = data.items.filter((item) => !item.package);
+  if (cargo.length) {
+    y = ensure(y, 60);
+    text("PACKING LIST", w / 2, y + 4, 12, T.navy, true, "center");
+    const sum = (f: (p: InvoicePdfPackage) => number | null) => cargo.reduce((s, i) => s + (f(i.package!) ?? 0), 0);
+    autoTable(doc, {
+      startY: y + 12, margin: tableMargin,
+      head: [["NO.", "DESCRIPTION OF GOODS", "CTNS", "KGS", "CBM", "COURIER / SUPPLIER TRACKING NO."]],
+      body: cargo.map((item, index) => {
+        const p = item.package!;
+        const description = customerCargoText(p.description || "") || customerCargoText(item.description) || "Cargo";
+        const tracking = p.externalTracking?.trim() ? trackingText(p.externalTracking).split(" / ").join("\n") : "—";
+        return [String(index + 1), p.notes ? `${description}\n${customerCargoText(p.notes)}` : description,
+          p.pieces != null ? String(p.pieces) : "—", p.weightKg != null ? p.weightKg.toFixed(2) : "—", p.cbm != null ? p.cbm.toFixed(3) : "—", tracking];
+      }),
+      foot: [["", "TOTAL", String(sum((p) => p.pieces)), sum((p) => p.weightKg).toFixed(2), sum((p) => p.cbm).toFixed(3), ""]],
+      styles: { ...tableStyle, fontSize: 8.5, cellPadding: 5 }, headStyles: { ...headStyle, fontSize: 7.5 },
+      footStyles: { fillColor: T.surface, textColor: T.navy, fontStyle: "bold" }, alternateRowStyles: { fillColor: T.surface },
+      columnStyles: { 0: { cellWidth: 30, halign: "center" }, 1: { cellWidth: 150 }, 2: { cellWidth: 42, halign: "right" }, 3: { cellWidth: 52, halign: "right" }, 4: { cellWidth: 56, halign: "right" }, 5: { cellWidth: width - 330, font: "courier", fontSize: 7.5 } },
+      rowPageBreak: "avoid",
+    });
+    y = endTable() + 22;
+  }
+  // Accounting groups cargo lines by their stored rate; amounts are summed, never recalculated.
+  const groups = new Map<number, { qty: number; amount: number }>();
+  for (const item of cargo) {
+    const g = groups.get(item.unitPrice) ?? { qty: 0, amount: 0 };
+    g.qty += item.qty; g.amount += item.amount; groups.set(item.unitPrice, g);
+  }
+  const freightLabel = /air|flight/i.test(data.voyage?.vessel_or_flight ?? "") ? "AIR FREIGHT" : "OCEAN FREIGHT";
+  const accounting = [
+    ...[...groups].map(([rate, g]) => [freightLabel, rate.toFixed(2), `${g.qty.toFixed(3)} CBM`, g.amount.toFixed(2)]),
+    ...extras.map((item) => [customerCargoText(item.description).toUpperCase() || "CHARGE", item.unitPrice.toFixed(2), String(item.qty), item.amount.toFixed(2)]),
+  ].map((row, index) => [String(index + 1), ...row, "USD"]);
+  y = ensure(y, 70);
+  text("ACCOUNTING", w / 2, y + 4, 12, T.navy, true, "center");
   autoTable(doc, {
-    startY: y, margin: tableMargin, head: [["CARGO / CHARGE", "QTY", "RATE (USD)", "AMOUNT (USD)"]],
-    body: data.items.map((item, index) => {
-      const p = item.package;
-      const description = customerCargoText(item.description) || customerCargoText(p?.description || "") || "Freight";
-      const detail = [`${index + 1}. ${description}`];
-      if (p?.externalTracking?.trim()) detail.push(`Supplier tracking: ${trackingText(p.externalTracking)}`);
-      if (p) {
-        const measurements = [p.pieces != null ? `${p.pieces} pcs` : null, p.weightKg != null ? `${p.weightKg.toFixed(2)} kg` : null, p.cbm != null ? `${p.cbm.toFixed(3)} CBM` : null].filter(Boolean);
-        if (measurements.length) detail.push(measurements.join(" | "));
-        if (p.notes) detail.push(`Notes: ${customerCargoText(p.notes)}`);
-      }
-      return [detail.join("\n"), String(item.qty), item.unitPrice.toFixed(2), item.amount.toFixed(2)];
-    }), styles: tableStyle, headStyles: headStyle, alternateRowStyles: { fillColor: T.surface },
-    columnStyles: { 0: { cellWidth: width - 230 }, 1: { cellWidth: 42, halign: "right" }, 2: { cellWidth: 88, halign: "right" }, 3: { cellWidth: 100, halign: "right", fontStyle: "bold" } },
+    startY: y + 12, margin: tableMargin, head: [["NO.", "DETAIL", "RATE (USD)", "CBM / QTY", "CHARGE (USD)", "CURR."]],
+    body: accounting, styles: tableStyle, headStyles: headStyle,
+    columnStyles: { 0: { cellWidth: 34, halign: "center" }, 1: { cellWidth: width - 344 }, 2: { cellWidth: 80, halign: "right" }, 3: { cellWidth: 90, halign: "right" }, 4: { cellWidth: 90, halign: "right", fontStyle: "bold" }, 5: { cellWidth: 50, halign: "center" } },
     rowPageBreak: "avoid",
   });
-  y = endTable() + 14;
-  const packages = data.items.flatMap((item) => item.package ? [item.package] : []);
-  if (packages.length) {
-    y = ensure(y, 28);
-    text(`Cargo total: ${packages.reduce((s, p) => s + (p.pieces ?? 0), 0)} pcs  |  ${packages.reduce((s, p) => s + (p.weightKg ?? 0), 0).toFixed(2)} kg  |  ${packages.reduce((s, p) => s + (p.cbm ?? 0), 0).toFixed(3)} CBM`, m, y, 8, T.muted);
-    y += 22;
-  }
+  y = endTable() + 18;
 
   // Reserve exactly the space needed for a compact payment / financial summary.
   y = ensure(y, 165);
