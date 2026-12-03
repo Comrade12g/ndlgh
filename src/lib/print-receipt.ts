@@ -9,6 +9,11 @@ export type ReceiptData = {
   reference: string | null;
   lines: ReceiptLine[];
   balance?: string | null;
+  /** USD→GHS rate used on the day of payment; shows cedi equivalents. */
+  fxRate?: number | null;
+  /** Cedis actually handed over, when the customer paid in GHS. */
+  receivedGhs?: number | null;
+  balanceUsd?: number | null;
 };
 
 const esc = (v: unknown) =>
@@ -28,8 +33,10 @@ h1{font-size:16px;margin:0;color:#F58220}table{width:100%;border-collapse:collap
 <div>Customer: ${esc(r.customerName)}${r.mark ? ` (${esc(r.mark)})` : ""}</div>
 <div>Method: ${esc(METHOD[r.method] ?? r.method)}${r.reference ? ` · Ref ${esc(r.reference)}` : ""}</div><hr>
 <table>${r.lines.map((l) => `<tr><td>${esc(l.invoice)}</td><td class="r">${esc(l.currency)} ${l.amount.toFixed(2)}</td></tr>`).join("")}</table><hr>
-${Object.entries(totals).map(([c, v]) => `<div class="b">Paid: ${esc(c)} ${v.toFixed(2)}</div>`).join("")}
-${r.balance ? `<div>Balance remaining: ${esc(r.balance)}</div>` : ""}
+${r.receivedGhs != null ? `<div class="b">Amount received: GHS ${r.receivedGhs.toFixed(2)}</div>` : ""}
+${Object.entries(totals).map(([c, v]) => `<div class="b">${r.receivedGhs != null ? "Credited to bill" : "Paid"}: ${esc(c)} ${v.toFixed(2)}${r.fxRate && r.receivedGhs == null ? ` (≈ GHS ${(v * r.fxRate).toFixed(2)})` : ""}</div>`).join("")}
+${r.fxRate ? `<div>Exchange rate: 1 USD = GHS ${r.fxRate}</div>` : ""}
+${r.balance ? `<div>Balance remaining: ${esc(r.balance)}${r.fxRate && r.balanceUsd != null ? ` (≈ GHS ${(r.balanceUsd * r.fxRate).toFixed(2)})` : ""}</div>` : ""}
 <hr><div>Thank you for shipping with NDL.</div><script>window.onload=()=>window.print()</script></body></html>`;
 }
 

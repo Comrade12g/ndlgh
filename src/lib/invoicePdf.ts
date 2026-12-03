@@ -53,8 +53,19 @@ export function createInvoicePdf(data: InvoicePdfData, logoDataUrl?: string): js
   }
   const endTable = () => (doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY;
   const tableMargin = { left: m, right: m, top: 64, bottom: 52 };
-  const tableStyle = { fontSize: 9, cellPadding: 7, textColor: T.ink, lineColor: T.line, overflow: "linebreak" as const };
-  const headStyle = { fillColor: T.navy, textColor: T.paper, fontStyle: "bold" as const };
+  const tableStyle = { font: "helvetica", fontSize: 8.5, cellPadding: { top: 6, bottom: 6, left: 6, right: 6 }, textColor: T.ink, lineColor: T.line, lineWidth: { bottom: 0.5 }, valign: "middle" as const, overflow: "linebreak" as const };
+  const headStyle = { fillColor: T.paper, textColor: T.navy, fontStyle: "bold" as const, fontSize: 7.5, lineWidth: { bottom: 1 }, lineColor: T.navy };
+  // Minimalist grid: hairline row dividers only, headers inherit their column's alignment.
+  const openTable = (aligns: Record<number, "left" | "right" | "center">) => ({
+    theme: "plain" as const,
+    didParseCell: (hook: { section: string; column: { index: number }; cell: { styles: { halign?: string } } }) => {
+      const a = aligns[hook.column.index]; if (a && hook.section !== "body") hook.cell.styles.halign = a;
+    },
+  });
+  function section(label: string, y: number) {
+    doc.setFillColor(T.orange); doc.rect(m, y - 6, 3, 12, "F");
+    text(label, m + 10, y + 4, 10, T.navy, true);
+  }
 
   doc.setFillColor(T.orange); doc.rect(m, 26, width, 3, "F");
   if (logoDataUrl) doc.addImage(logoDataUrl, "PNG", m - 4, 34, 88, 88);
@@ -113,22 +124,23 @@ export function createInvoicePdf(data: InvoicePdfData, logoDataUrl?: string): js
   const extras = data.items.filter((item) => !item.package);
   if (cargo.length) {
     y = ensure(y, 60);
-    text("PACKING LIST", w / 2, y + 4, 12, T.navy, true, "center");
+    section("PACKING LIST", y);
     const sum = (f: (p: InvoicePdfPackage) => number | null) => cargo.reduce((s, i) => s + (f(i.package!) ?? 0), 0);
     autoTable(doc, {
-      startY: y + 12, margin: tableMargin,
+      startY: y + 16, margin: tableMargin,
       head: [["NO.", "DESCRIPTION OF GOODS", "CTNS", "KGS", "CBM", "COURIER / SUPPLIER TRACKING NO."]],
       body: cargo.map((item, index) => {
         const p = item.package!;
         const description = customerCargoText(p.description || "") || customerCargoText(item.description) || "Cargo";
-        const tracking = p.externalTracking?.trim() ? trackingText(p.externalTracking).split(" / ").join("\n") : "—";
+        const tracking = p.externalTracking?.trim() ? trackingText(p.externalTracking).split(" / ").join("  •  ") : "—";
         return [String(index + 1), p.notes ? `${description}\n${customerCargoText(p.notes)}` : description,
           p.pieces != null ? String(p.pieces) : "—", p.weightKg != null ? p.weightKg.toFixed(2) : "—", p.cbm != null ? p.cbm.toFixed(3) : "—", tracking];
       }),
       foot: [["", "TOTAL", String(sum((p) => p.pieces)), sum((p) => p.weightKg).toFixed(2), sum((p) => p.cbm).toFixed(3), ""]],
-      styles: { ...tableStyle, fontSize: 8.5, cellPadding: 5 }, headStyles: { ...headStyle, fontSize: 7.5 },
-      footStyles: { fillColor: T.surface, textColor: T.navy, fontStyle: "bold" }, alternateRowStyles: { fillColor: T.surface },
-      columnStyles: { 0: { cellWidth: 30, halign: "center" }, 1: { cellWidth: 150 }, 2: { cellWidth: 42, halign: "right" }, 3: { cellWidth: 52, halign: "right" }, 4: { cellWidth: 56, halign: "right" }, 5: { cellWidth: width - 330, font: "courier", fontSize: 7.5 } },
+      ...openTable({ 0: "center", 2: "right", 3: "right", 4: "right" }),
+      styles: tableStyle, headStyles: headStyle,
+      footStyles: { fillColor: T.surface, textColor: T.navy, fontStyle: "bold", fontSize: 9, lineWidth: { top: 1 }, lineColor: T.navy },
+      columnStyles: { 0: { cellWidth: 30, halign: "center", textColor: T.muted }, 1: { cellWidth: 150 }, 2: { cellWidth: 42, halign: "right" }, 3: { cellWidth: 52, halign: "right" }, 4: { cellWidth: 56, halign: "right" }, 5: { cellWidth: width - 330, fontSize: 7.5, textColor: T.muted } },
       rowPageBreak: "avoid",
     });
     y = endTable() + 22;
@@ -145,11 +157,11 @@ export function createInvoicePdf(data: InvoicePdfData, logoDataUrl?: string): js
     ...extras.map((item) => [customerCargoText(item.description).toUpperCase() || "CHARGE", item.unitPrice.toFixed(2), String(item.qty), item.amount.toFixed(2)]),
   ].map((row, index) => [String(index + 1), ...row, "USD"]);
   y = ensure(y, 70);
-  text("ACCOUNTING", w / 2, y + 4, 12, T.navy, true, "center");
+  section("ACCOUNTING", y);
   autoTable(doc, {
-    startY: y + 12, margin: tableMargin, head: [["NO.", "DETAIL", "RATE (USD)", "CBM / QTY", "CHARGE (USD)", "CURR."]],
-    body: accounting, styles: tableStyle, headStyles: headStyle,
-    columnStyles: { 0: { cellWidth: 34, halign: "center" }, 1: { cellWidth: width - 344 }, 2: { cellWidth: 80, halign: "right" }, 3: { cellWidth: 90, halign: "right" }, 4: { cellWidth: 90, halign: "right", fontStyle: "bold" }, 5: { cellWidth: 50, halign: "center" } },
+    startY: y + 16, margin: tableMargin, head: [["NO.", "DETAIL", "RATE (USD)", "CBM / QTY", "CHARGE (USD)", "CURR."]],
+    body: accounting, styles: tableStyle, headStyles: headStyle, ...openTable({ 0: "center", 2: "right", 3: "right", 4: "right", 5: "center" }),
+    columnStyles: { 0: { cellWidth: 34, halign: "center", textColor: T.muted }, 1: { cellWidth: width - 344 }, 2: { cellWidth: 80, halign: "right" }, 3: { cellWidth: 90, halign: "right" }, 4: { cellWidth: 90, halign: "right", fontStyle: "bold" }, 5: { cellWidth: 50, halign: "center" } },
     rowPageBreak: "avoid",
   });
   y = endTable() + 18;
@@ -161,7 +173,7 @@ export function createInvoicePdf(data: InvoicePdfData, logoDataUrl?: string): js
   BUSINESS.invoicePaymentDetails.accounts.forEach((account, index) => {
     const ay = y + 30 + index * 28;
     text(account.method, m, ay, 8.5, T.navy, true);
-    text(account.number, m + 250, ay, 9, T.ink, true, "right");
+    text(account.number, sx - 24, ay, 9, T.ink, true, "right");
     text(account.recipient, m, ay + 11, 7.5, T.muted);
   });
   text(BUSINESS.invoicePaymentDetails.reminder, m, y + 146, 7.5, T.muted);
@@ -180,7 +192,7 @@ export function createInvoicePdf(data: InvoicePdfData, logoDataUrl?: string): js
     y = ensure(y, 66); text("PAYMENT HISTORY", m, y, 8, T.navy, true);
     autoTable(doc, { startY: y + 10, margin: tableMargin, head: [["Date", "Method", "Reference", "Amount (USD)"]],
       body: data.payments.map((p) => [dateText(p.date), p.method.replaceAll("_", " "), p.reference || "", p.amount.toFixed(2)]),
-      styles: tableStyle, headStyles: headStyle, columnStyles: { 3: { halign: "right" } }, rowPageBreak: "avoid" });
+      styles: tableStyle, headStyles: headStyle, ...openTable({ 3: "right" }), columnStyles: { 3: { halign: "right" } }, rowPageBreak: "avoid" });
     y = endTable() + 20;
   }
   if (data.notes) {

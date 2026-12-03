@@ -27,6 +27,8 @@ import { openWhatsApp, waTemplates, copyToClipboard } from "@/lib/whatsapp";
 import { notifyCustomer } from "@/lib/notifications";
 import { downloadStoredInvoice } from "@/lib/invoice-download";
 import { printReceipt } from "@/lib/print-receipt";
+import { ghsToUsd } from "@/lib/fx";
+import { PaidCurrencyFields, type PaidCurrency } from "@/components/payments/PaidCurrencyFields";
 import { Plus, Trash2, Search, Receipt, MessageCircle, Copy, Download } from "lucide-react";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
@@ -771,18 +773,23 @@ function RecordPaymentDialog({
   const [method, setMethod] = useState<PaymentMethod>("mobile_money");
   const [reference, setReference] = useState("");
   const [notes, setNotes] = useState("");
+  const [paidIn, setPaidIn] = useState<PaidCurrency>("USD");
+  const [fxRate, setFxRate] = useState("");
 
   const mut = useMutation({
     mutationFn: async () => {
-      const amt = Number(amount);
-      if (!amt || amt <= 0) throw new Error("Enter a valid amount");
-      const { data: receiptId, error } = await supabase.rpc("record_invoice_payment", { _invoice_id: invoiceId, _amount: amt, _method: method, ...(reference ? { _reference: reference } : {}), ...(notes ? { _notes: notes } : {}), _request_id: requestId });
+      const entered = Number(amount); const rate = Number(fxRate);
+      if (!entered || entered <= 0) throw new Error("Enter a valid amount");
+      const amt = paidIn === "GHS" ? ghsToUsd(entered, rate) : entered;
+      const fxNote = paidIn === "GHS" ? `Received GHS ${entered.toFixed(2)} at 1 USD = GHS ${rate}` : "";
+      const allNotes = [fxNote, notes].filter(Boolean).join(" · ");
+      const { data: receiptId, error } = await supabase.rpc("record_invoice_payment", { _invoice_id: invoiceId, _amount: amt, _method: method, ...(reference ? { _reference: reference } : {}), ...(allNotes ? { _notes: allNotes } : {}), _request_id: requestId });
       if (error) throw error;
-      return { amt, outstanding: Math.max(0, maxAmount - amt), receiptId };
+      return { amt, outstanding: Math.max(0, maxAmount - amt), receiptId, receivedGhs: paidIn === "GHS" ? entered : null, rate: rate > 0 ? rate : null };
     },
     onSuccess: (res) => {
       toast.success("Payment recorded");
-      if (res.receiptId) printReceipt({ receiptNo: `RCT-${res.receiptId.slice(0,8).toUpperCase()}`, date: new Date().toLocaleString(), customerName, mark: null, method, reference: reference || null, lines: [{ invoice: invoiceNumber, amount: res.amt, currency }], balance: `USD ${res.outstanding.toFixed(2)}` });
+      if (res.receiptId) printReceipt({ receiptNo: `RCT-${res.receiptId.slice(0,8).toUpperCase()}`, date: new Date().toLocaleString(), customerName, mark: null, method, reference: reference || null, lines: [{ invoice: invoiceNumber, amount: res.amt, currency }], balance: `USD ${res.outstanding.toFixed(2)}`, balanceUsd: res.outstanding, fxRate: res.rate, receivedGhs: res.receivedGhs });
       const msg = waTemplates.paymentReceived(
         customerName,
         invoiceNumber,
@@ -808,13 +815,14 @@ function RecordPaymentDialog({
         }}
         className="grid gap-3"
       >
+        <PaidCurrencyFields currency={paidIn} onCurrency={setPaidIn} rate={fxRate} onRate={setFxRate} amount={amount} />
         <div className="grid gap-2">
-          <Label>Amount ({currency})</Label>
+          <Label>Amount ({paidIn})</Label>
           <Input
             type="number"
             step="0.01"
             min="0"
-            max={maxAmount}
+            max={paidIn === "USD" ? maxAmount : undefined}
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             required

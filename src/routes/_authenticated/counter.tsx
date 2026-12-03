@@ -1,4 +1,6 @@
 import { printReceipt } from "@/lib/print-receipt";
+import { ghsToUsd } from "@/lib/fx";
+import { PaidCurrencyFields, type PaidCurrency } from "@/components/payments/PaidCurrencyFields";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -44,6 +46,8 @@ function CounterPage() {
   const [method, setMethod] = useState<Method>("mobile_money");
   const [reference, setReference] = useState("");
   const [payAmount, setPayAmount] = useState("");
+  const [paidIn, setPaidIn] = useState<PaidCurrency>("USD");
+  const [fxRate, setFxRate] = useState("");
   const [containerId, setContainerId] = useState("all");
   const [paymentInvoiceId, setPaymentInvoiceId] = useState("");
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
@@ -128,17 +132,20 @@ function CounterPage() {
 
   const pay = useMutation({
     mutationFn: async () => {
-      const amount = Number(payAmount);
+      const entered = Number(payAmount); const rate = Number(fxRate);
       const inv = invoices.find((i) => i.id === paymentInvoiceId);
       if (!inv) throw new Error("Choose an invoice");
-      const { data: receiptId, error } = await supabase.rpc("record_invoice_payment", { _invoice_id: inv.id, _amount: amount, _method: method, ... (reference ? { _reference: reference } : {}), _request_id: requestId });
+      if (!(entered > 0)) throw new Error("Enter a valid amount");
+      const amount = paidIn === "GHS" ? ghsToUsd(entered, rate) : entered;
+      const fxNote = paidIn === "GHS" ? `Received GHS ${entered.toFixed(2)} at 1 USD = GHS ${rate}` : null;
+      const { data: receiptId, error } = await supabase.rpc("record_invoice_payment", { _invoice_id: inv.id, _amount: amount, _method: method, ... (reference ? { _reference: reference } : {}), ...(fxNote ? { _notes: fxNote } : {}), _request_id: requestId });
       if (error) throw error;
-      return { receiptId, inv, amount };
+      return { receiptId, inv, amount, receivedGhs: paidIn === "GHS" ? entered : null, rate: rate > 0 ? rate : null };
     },
-    onSuccess: ({ receiptId, inv, amount }) => {
+    onSuccess: ({ receiptId, inv, amount, receivedGhs, rate }) => {
       toast.success("Payment recorded");
       const prof = file?.profile;
-      printReceipt({ receiptNo: `RCT-${(receiptId ?? requestId).slice(0,8).toUpperCase()}`, date: new Date().toLocaleString(), customerName: prof?.full_name ?? "Customer", mark: prof?.shipping_mark ?? null, method, reference: reference || null, lines: [{ invoice: inv.number, amount, currency: "USD" }], balance: `USD ${Math.max(0, outstanding(inv.total, inv.amount_paid) - amount).toFixed(2)}` });
+      printReceipt({ receiptNo: `RCT-${(receiptId ?? requestId).slice(0,8).toUpperCase()}`, date: new Date().toLocaleString(), customerName: prof?.full_name ?? "Customer", mark: prof?.shipping_mark ?? null, method, reference: reference || null, lines: [{ invoice: inv.number, amount, currency: "USD" }], balance: `USD ${Math.max(0, outstanding(inv.total, inv.amount_paid) - amount).toFixed(2)}`, balanceUsd: Math.max(0, outstanding(inv.total, inv.amount_paid) - amount), fxRate: rate, receivedGhs });
       setPayAmount(""); setReference(""); setRequestId(crypto.randomUUID());
       qc.invalidateQueries({ queryKey: ["counter-file", customerId] });
       qc.invalidateQueries({ queryKey: ["invoices"] });
@@ -323,7 +330,8 @@ function CounterPage() {
               )}
               <div className="space-y-3">
                 <Select value={paymentInvoiceId} onValueChange={(v) => { setPaymentInvoiceId(v); const inv = invoices.find((i) => i.id === v); setPayAmount(inv ? outstanding(inv.total,inv.amount_paid).toFixed(2) : ""); }}><SelectTrigger aria-label="Payment invoice"><SelectValue placeholder="Choose invoice" /></SelectTrigger><SelectContent>{invoices.map((i) => <SelectItem key={i.id} value={i.id}>{i.number} · USD {outstanding(i.total,i.amount_paid).toFixed(2)}</SelectItem>)}</SelectContent></Select>
-                <Input type="number" inputMode="decimal" placeholder="Amount received" value={payAmount} onChange={(e) => setPayAmount(e.target.value)} aria-label="Amount received" />
+                <PaidCurrencyFields currency={paidIn} onCurrency={setPaidIn} rate={fxRate} onRate={setFxRate} amount={payAmount} />
+                <Input type="number" inputMode="decimal" placeholder={`Amount received (${paidIn})`} value={payAmount} onChange={(e) => setPayAmount(e.target.value)} aria-label="Amount received" />
                 <Select value={method} onValueChange={(v) => setMethod(v as Method)}>
                   <SelectTrigger aria-label="Payment method"><SelectValue /></SelectTrigger>
                   <SelectContent>
