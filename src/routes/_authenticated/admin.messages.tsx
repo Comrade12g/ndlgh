@@ -11,9 +11,10 @@ import { openWhatsApp } from "@/lib/whatsapp";
 import { toast } from "sonner";
 import { AiSmsDrafter } from "@/components/ops/AiSmsDrafter";
 import { format } from "date-fns";
+import { InactiveImporters } from "@/components/ops/InactiveImporters";
 
 export const Route = createFileRoute("/_authenticated/admin/messages")({
-  head: () => ({ meta: [{ title: "Message log — NDL Ops" }] }),
+  head: () => ({ meta: [{ title: "Message log & customer outreach — NDL Ops" }, { name: "description", content: "NDL customer outreach, reminder messages and SMS delivery results." }, { property: "og:title", content: "Message log & customer outreach — NDL Ops" }, { property: "og:description", content: "NDL customer reminders and message delivery results." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: MessageLogPage,
 });
 
@@ -129,6 +130,8 @@ function MessageLogPage() {
 
       <AiSmsDrafter onSent={() => qc.invalidateQueries()} />
 
+      <InactiveImporters canSendSms />
+
       <div className="flex flex-wrap items-center gap-2">
         {(["all", "failed", "sent", "pending"] as const).map((f) => (
           <Button key={f} size="sm" variant={filter === f ? "default" : "outline"} onClick={() => setFilter(f)} className="capitalize">{f}</Button>
@@ -162,7 +165,7 @@ function MessageLogPage() {
                         {r.status !== "sent" && (
                           <Button size="sm" variant="outline" disabled={busy === r.id} onClick={() => retry(r)}>Retry SMS</Button>
                         )}
-                        {r.phone && <Button size="sm" variant="ghost" onClick={() => openWhatsApp(r.phone!, r.message)}>WhatsApp</Button>}
+                        {r.phone && <Button size="sm" variant="ghost" onClick={() => openWhatsApp(r.phone, r.message)}>WhatsApp</Button>}
                       </td>
                     </tr>
                   );

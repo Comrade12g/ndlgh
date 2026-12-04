@@ -1,4 +1,8 @@
 # Roadmap
+## First-shipment outreach (Dec 2026)
+- [x] Add live no-cargo customer list, WhatsApp links and CSV export for Customer Service and Admin Messages
+- [x] Add admin SMS review, unique-phone selection, progress, stop control and delivery logging
+- [ ] Verify audience rules, signed-in CSV export and reminder review without sending real SMS
 ## Invoice document redesign (Dec 2026)
 - [x] Official letterhead, readable supplier tracking, compact voyage details and payment/total summary
 - [x] PDF visual QA: actual INV-001036 fits one page; long invoices and browser logo/download checked; stray tracking quotes and separator wrapping corrected

@@ -9,9 +9,10 @@ import { PendingNotifications } from "@/components/ops/PendingNotifications";
 import { CustomerServiceCard, type CsCustomer } from "@/components/ops/CustomerServiceCard";
 import { Search } from "lucide-react";
 import { sanitizePostgrestTerm } from "@/lib/utils";
+import { InactiveImporters } from "@/components/ops/InactiveImporters";
 
 export const Route = createFileRoute("/_authenticated/support")({
-  head: () => ({ meta: [{ title: "Customer Service — NDL" }, { name: "robots", content: "noindex, nofollow" }] }),
+  head: () => ({ meta: [{ title: "Customer Service — NDL" }, { name: "description", content: "NDL customer service desk, first-shipment outreach and cargo support." }, { property: "og:title", content: "Customer Service — NDL" }, { property: "og:description", content: "NDL customer outreach and cargo support." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow" }] }),
   validateSearch: (s: Record<string, unknown>): { customer?: string } =>
     typeof s.customer === "string" ? { customer: s.customer } : {},
   component: SupportPage,
@@ -31,7 +32,7 @@ function SupportPage() {
       const { data } = await supabase
         .from("profiles")
         .select("id, full_name, phone, shipping_mark")
-        .eq("id", customerId!)
+        .eq("id", customerId ?? "")
         .maybeSingle();
       return data as CsCustomer | null;
     },
@@ -76,6 +77,8 @@ function SupportPage() {
       />
 
       <PendingNotifications />
+
+      <InactiveImporters />
 
       <Card className="mb-6 p-4">
         <div className="relative">
