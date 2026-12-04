@@ -9,6 +9,12 @@ export type OutreachCustomer = {
 
 export const REMINDER_TEMPLATE = "Hi {name}, your NDL shipping code {mark} is ready. Planning your first shipment from China? Contact us for your warehouse address and shipping support: 0500229352. www.ndlgh.com";
 
+export function customerOnlyIds(roles: { user_id: string; role: string }[]) {
+  const customers = new Set(roles.filter((r) => r.role === "customer").map((r) => r.user_id));
+  for (const r of roles) if (r.role !== "customer") customers.delete(r.user_id);
+  return customers;
+}
+
 export function outreachPhone(raw: string | null): string | null {
   let digits = (raw ?? "").replace(/[\s()+.-]/g, "");
   if (digits.startsWith("00")) digits = digits.slice(2);

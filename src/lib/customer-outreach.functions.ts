@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { inactiveCustomers, type OutreachCustomer } from "./customer-outreach";
+import { customerOnlyIds, inactiveCustomers, type OutreachCustomer } from "./customer-outreach";
 
 export const getInactiveImporters = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
@@ -12,13 +12,14 @@ export const getInactiveImporters = createServerFn({ method: "GET" })
     // The customer-role roster is private to admins under RLS. This narrow,
     // authorized roster lookup prevents staff accounts entering the audience.
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const customerIds = new Set<string>();
+    const roles: { user_id: string; role: string }[] = [];
     for (let offset = 0; ; offset += 500) {
       const r = await supabaseAdmin.from("user_roles").select("user_id,role").order("id").range(offset, offset + 499);
       if (r.error) throw new Error(r.error.message);
-      for (const row of r.data ?? []) if (row.role === "customer") customerIds.add(row.user_id);
+      roles.push(...r.data ?? []);
       if ((r.data?.length ?? 0) < 500) break;
     }
+    const customerIds = customerOnlyIds(roles);
     const profiles: OutreachCustomer[] = [];
     const packages: { customer_id: string | null; shipping_mark: string | null }[] = [];
     const reminders = new Map<string, string>();

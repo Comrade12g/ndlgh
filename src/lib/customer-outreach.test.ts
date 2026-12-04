@@ -1,8 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { inactiveCustomers, outreachPhone, uniqueRecipients } from "./customer-outreach";
+import { customerOnlyIds, inactiveCustomers, outreachPhone, uniqueRecipients } from "./customer-outreach";
 
 const customer = { id: "one", full_name: "Customer", shipping_mark: "ND0001", phone: "0500229352", created_at: "2026-12-04", last_reminder: null };
 describe("first shipment outreach", () => {
+  it("excludes staff even when they also have a customer role", () => {
+    expect([...customerOnlyIds([{ user_id: "one", role: "customer" }, { user_id: "one", role: "admin" }, { user_id: "two", role: "customer" }])]).toEqual(["two"]);
+  });
   it("includes customers with entry codes and zero cargo", () => {
     expect(inactiveCustomers([customer], [])).toHaveLength(1);
   });
