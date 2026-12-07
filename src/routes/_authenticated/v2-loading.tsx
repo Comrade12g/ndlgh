@@ -75,7 +75,7 @@ function LoadingWorkbench() {
   const shipments = useQuery({
     queryKey: ["v2-open-shipments"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("shipments").select("id, code, ndl_reference, container_no, status, mode").in("status", ["planned", "booked"] as never).order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("shipments").select("id, code, ndl_reference, container_no, status, mode").in("status", ["planning", "loading"]).order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
