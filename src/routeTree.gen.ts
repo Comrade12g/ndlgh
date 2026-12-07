@@ -47,6 +47,7 @@ import { Route as AuthenticatedSalesCommissionRouteImport } from './routes/_auth
 import { Route as AuthenticatedServiceRequestsRouteImport } from './routes/_authenticated/service-requests'
 import { Route as AuthenticatedShipmentsRouteImport } from './routes/_authenticated/shipments'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
+import { Route as AuthenticatedV2LoadingRouteImport } from './routes/_authenticated/v2-loading'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as GuidesIndexRouteImport } from './routes/guides.index'
@@ -259,6 +260,11 @@ const AuthenticatedSupportRoute = AuthenticatedSupportRouteImport.update({
   path: '/support',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedV2LoadingRoute = AuthenticatedV2LoadingRouteImport.update({
+  id: '/v2-loading',
+  path: '/v2-loading',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/blog/',
   path: '/blog/',
@@ -405,6 +411,7 @@ export interface FileRoutesByFullPath {
   '/service-requests': typeof AuthenticatedServiceRequestsRoute
   '/shipments': typeof AuthenticatedShipmentsRoute
   '/support': typeof AuthenticatedSupportRoute
+  '/v2-loading': typeof AuthenticatedV2LoadingRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/lanes/$origin': typeof LanesOriginRoute
@@ -464,6 +471,7 @@ export interface FileRoutesByTo {
   '/service-requests': typeof AuthenticatedServiceRequestsRoute
   '/shipments': typeof AuthenticatedShipmentsRoute
   '/support': typeof AuthenticatedSupportRoute
+  '/v2-loading': typeof AuthenticatedV2LoadingRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/lanes/$origin': typeof LanesOriginRoute
@@ -525,6 +533,7 @@ export interface FileRoutesById {
   '/_authenticated/service-requests': typeof AuthenticatedServiceRequestsRoute
   '/_authenticated/shipments': typeof AuthenticatedShipmentsRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
+  '/_authenticated/v2-loading': typeof AuthenticatedV2LoadingRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/lanes/$origin': typeof LanesOriginRoute
@@ -586,6 +595,7 @@ export interface FileRouteTypes {
     | '/service-requests'
     | '/shipments'
     | '/support'
+    | '/v2-loading'
     | '/blog/$slug'
     | '/guides/$slug'
     | '/lanes/$origin'
@@ -645,6 +655,7 @@ export interface FileRouteTypes {
     | '/service-requests'
     | '/shipments'
     | '/support'
+    | '/v2-loading'
     | '/blog/$slug'
     | '/guides/$slug'
     | '/lanes/$origin'
@@ -705,6 +716,7 @@ export interface FileRouteTypes {
     | '/_authenticated/service-requests'
     | '/_authenticated/shipments'
     | '/_authenticated/support'
+    | '/_authenticated/v2-loading'
     | '/blog/$slug'
     | '/guides/$slug'
     | '/lanes/$origin'
@@ -1033,6 +1045,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSupportRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/v2-loading': {
+      id: '/_authenticated/v2-loading'
+      path: '/v2-loading'
+      fullPath: '/v2-loading'
+      preLoaderRoute: typeof AuthenticatedV2LoadingRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/blog/': {
       id: '/blog/'
       path: '/blog'
@@ -1192,6 +1211,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedServiceRequestsRoute: typeof AuthenticatedServiceRequestsRoute
   AuthenticatedShipmentsRoute: typeof AuthenticatedShipmentsRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
+  AuthenticatedV2LoadingRoute: typeof AuthenticatedV2LoadingRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
   AuthenticatedAdminGalleryRoute: typeof AuthenticatedAdminGalleryRoute
   AuthenticatedAdminGuidesRoute: typeof AuthenticatedAdminGuidesRoute
@@ -1218,6 +1238,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedServiceRequestsRoute: AuthenticatedServiceRequestsRoute,
   AuthenticatedShipmentsRoute: AuthenticatedShipmentsRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,
+  AuthenticatedV2LoadingRoute: AuthenticatedV2LoadingRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,
   AuthenticatedAdminGalleryRoute: AuthenticatedAdminGalleryRoute,
   AuthenticatedAdminGuidesRoute: AuthenticatedAdminGuidesRoute,

@@ -14,6 +14,7 @@ export const Route = createFileRoute("/_authenticated/ops-v2")({
 });
 
 const ACTIONS = [
+  { to: "/v2-loading", label: "Loading workbench", hint: "Split-screen loading", icon: Ship },
   { to: "/packages", label: "Receive cargo", hint: "Intake & labels", icon: PackagePlus },
   { to: "/shipments", label: "Load container", hint: "Manifest & voyages", icon: Ship },
   { to: "/invoices", label: "Review drafts", hint: "Issue USD invoices", icon: Receipt },

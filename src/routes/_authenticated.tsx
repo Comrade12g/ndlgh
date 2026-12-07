@@ -110,7 +110,7 @@ const MONEY = ["admin", "accountant", "sales", "sales_accountant"];
 
 // Four workspaces, ordered the way cargo and money flow through NDL.
 const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
-  { title: "", items: [{ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ALL }, { to: "/ops-v2", label: "Cockpit (new preview)", icon: Radar, roles: ALL }] },
+  { title: "", items: [{ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ALL }, { to: "/ops-v2", label: "Cockpit (new preview)", icon: Radar, roles: ALL }, { to: "/v2-loading", label: "Loading workbench (new)", icon: Radar, roles: ALL }] },
   {
     title: "Cargo",
     items: [
