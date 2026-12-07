@@ -25,3 +25,4 @@
 - Legacy invoices remain financially unchanged and expose billing_review_reason for ambiguous assignments; never silently split issued invoices or overwrite payment history.
 - PortalVoyages groups customer-scoped RLS cargo by shipment; shared invoice-download reads persisted lines and voyage details for staff and customer PDFs.
 - First-shipment outreach shares one audience/export panel between Admin Messages and Customer Service; only admins broadcast SMS, and the authorized private role-roster lookup excludes non-customer accounts while cargo/contact reads remain under caller RLS.
+- V2 rebuild lives beside the live system: /portal-v2 (customer) and /ops-v2 (staff) read the same tables with the same RLS and only link out to existing write screens, so the live /portal and ops routes stay untouched until cutover. Shared stage logic is in src/lib/cargo-pipeline.ts.

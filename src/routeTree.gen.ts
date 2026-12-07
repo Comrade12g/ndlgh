@@ -24,6 +24,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ImpactRouteImport } from './routes/impact'
 import { Route as PendingActivationRouteImport } from './routes/pending-activation'
 import { Route as PortalRouteImport } from './routes/portal'
+import { Route as PortalV2RouteImport } from './routes/portal-v2'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuoteRouteImport } from './routes/quote'
 import { Route as ServicesRouteImport } from './routes/services'
@@ -38,6 +39,7 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedDeliveriesRouteImport } from './routes/_authenticated/deliveries'
 import { Route as AuthenticatedEtaBoardRouteImport } from './routes/_authenticated/eta-board'
 import { Route as AuthenticatedInvoicesRouteImport } from './routes/_authenticated/invoices'
+import { Route as AuthenticatedOpsV2RouteImport } from './routes/_authenticated/ops-v2'
 import { Route as AuthenticatedPackagesRouteImport } from './routes/_authenticated/packages'
 import { Route as AuthenticatedRatesRouteImport } from './routes/_authenticated/rates'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
@@ -140,6 +142,11 @@ const PortalRoute = PortalRouteImport.update({
   path: '/portal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PortalV2Route = PortalV2RouteImport.update({
+  id: '/portal-v2',
+  path: '/portal-v2',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacyRoute = PrivacyRouteImport.update({
   id: '/privacy',
   path: '/privacy',
@@ -208,6 +215,11 @@ const AuthenticatedEtaBoardRoute = AuthenticatedEtaBoardRouteImport.update({
 const AuthenticatedInvoicesRoute = AuthenticatedInvoicesRouteImport.update({
   id: '/invoices',
   path: '/invoices',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedOpsV2Route = AuthenticatedOpsV2RouteImport.update({
+  id: '/ops-v2',
+  path: '/ops-v2',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedPackagesRoute = AuthenticatedPackagesRouteImport.update({
@@ -370,6 +382,7 @@ export interface FileRoutesByFullPath {
   '/impact': typeof ImpactRoute
   '/pending-activation': typeof PendingActivationRoute
   '/portal': typeof PortalRoute
+  '/portal-v2': typeof PortalV2Route
   '/privacy': typeof PrivacyRoute
   '/quote': typeof QuoteRoute
   '/services': typeof ServicesRoute
@@ -384,6 +397,7 @@ export interface FileRoutesByFullPath {
   '/deliveries': typeof AuthenticatedDeliveriesRoute
   '/eta-board': typeof AuthenticatedEtaBoardRoute
   '/invoices': typeof AuthenticatedInvoicesRoute
+  '/ops-v2': typeof AuthenticatedOpsV2Route
   '/packages': typeof AuthenticatedPackagesRoute
   '/rates': typeof AuthenticatedRatesRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -427,6 +441,7 @@ export interface FileRoutesByTo {
   '/impact': typeof ImpactRoute
   '/pending-activation': typeof PendingActivationRoute
   '/portal': typeof PortalRoute
+  '/portal-v2': typeof PortalV2Route
   '/privacy': typeof PrivacyRoute
   '/quote': typeof QuoteRoute
   '/services': typeof ServicesRoute
@@ -441,6 +456,7 @@ export interface FileRoutesByTo {
   '/deliveries': typeof AuthenticatedDeliveriesRoute
   '/eta-board': typeof AuthenticatedEtaBoardRoute
   '/invoices': typeof AuthenticatedInvoicesRoute
+  '/ops-v2': typeof AuthenticatedOpsV2Route
   '/packages': typeof AuthenticatedPackagesRoute
   '/rates': typeof AuthenticatedRatesRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -486,6 +502,7 @@ export interface FileRoutesById {
   '/impact': typeof ImpactRoute
   '/pending-activation': typeof PendingActivationRoute
   '/portal': typeof PortalRoute
+  '/portal-v2': typeof PortalV2Route
   '/privacy': typeof PrivacyRoute
   '/quote': typeof QuoteRoute
   '/services': typeof ServicesRoute
@@ -500,6 +517,7 @@ export interface FileRoutesById {
   '/_authenticated/deliveries': typeof AuthenticatedDeliveriesRoute
   '/_authenticated/eta-board': typeof AuthenticatedEtaBoardRoute
   '/_authenticated/invoices': typeof AuthenticatedInvoicesRoute
+  '/_authenticated/ops-v2': typeof AuthenticatedOpsV2Route
   '/_authenticated/packages': typeof AuthenticatedPackagesRoute
   '/_authenticated/rates': typeof AuthenticatedRatesRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
@@ -545,6 +563,7 @@ export interface FileRouteTypes {
     | '/impact'
     | '/pending-activation'
     | '/portal'
+    | '/portal-v2'
     | '/privacy'
     | '/quote'
     | '/services'
@@ -559,6 +578,7 @@ export interface FileRouteTypes {
     | '/deliveries'
     | '/eta-board'
     | '/invoices'
+    | '/ops-v2'
     | '/packages'
     | '/rates'
     | '/reports'
@@ -602,6 +622,7 @@ export interface FileRouteTypes {
     | '/impact'
     | '/pending-activation'
     | '/portal'
+    | '/portal-v2'
     | '/privacy'
     | '/quote'
     | '/services'
@@ -616,6 +637,7 @@ export interface FileRouteTypes {
     | '/deliveries'
     | '/eta-board'
     | '/invoices'
+    | '/ops-v2'
     | '/packages'
     | '/rates'
     | '/reports'
@@ -660,6 +682,7 @@ export interface FileRouteTypes {
     | '/impact'
     | '/pending-activation'
     | '/portal'
+    | '/portal-v2'
     | '/privacy'
     | '/quote'
     | '/services'
@@ -674,6 +697,7 @@ export interface FileRouteTypes {
     | '/_authenticated/deliveries'
     | '/_authenticated/eta-board'
     | '/_authenticated/invoices'
+    | '/_authenticated/ops-v2'
     | '/_authenticated/packages'
     | '/_authenticated/rates'
     | '/_authenticated/reports'
@@ -719,6 +743,7 @@ export interface RootRouteChildren {
   ImpactRoute: typeof ImpactRoute
   PendingActivationRoute: typeof PendingActivationRoute
   PortalRoute: typeof PortalRoute
+  PortalV2Route: typeof PortalV2Route
   PrivacyRoute: typeof PrivacyRoute
   QuoteRoute: typeof QuoteRoute
   ServicesRoute: typeof ServicesRoute
@@ -847,6 +872,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PortalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/portal-v2': {
+      id: '/portal-v2'
+      path: '/portal-v2'
+      fullPath: '/portal-v2'
+      preLoaderRoute: typeof PortalV2RouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacy': {
       id: '/privacy'
       path: '/privacy'
@@ -943,6 +975,13 @@ declare module '@tanstack/react-router' {
       path: '/invoices'
       fullPath: '/invoices'
       preLoaderRoute: typeof AuthenticatedInvoicesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/ops-v2': {
+      id: '/_authenticated/ops-v2'
+      path: '/ops-v2'
+      fullPath: '/ops-v2'
+      preLoaderRoute: typeof AuthenticatedOpsV2RouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/packages': {
@@ -1145,6 +1184,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDeliveriesRoute: typeof AuthenticatedDeliveriesRoute
   AuthenticatedEtaBoardRoute: typeof AuthenticatedEtaBoardRoute
   AuthenticatedInvoicesRoute: typeof AuthenticatedInvoicesRoute
+  AuthenticatedOpsV2Route: typeof AuthenticatedOpsV2Route
   AuthenticatedPackagesRoute: typeof AuthenticatedPackagesRoute
   AuthenticatedRatesRoute: typeof AuthenticatedRatesRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
@@ -1170,6 +1210,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDeliveriesRoute: AuthenticatedDeliveriesRoute,
   AuthenticatedEtaBoardRoute: AuthenticatedEtaBoardRoute,
   AuthenticatedInvoicesRoute: AuthenticatedInvoicesRoute,
+  AuthenticatedOpsV2Route: AuthenticatedOpsV2Route,
   AuthenticatedPackagesRoute: AuthenticatedPackagesRoute,
   AuthenticatedRatesRoute: AuthenticatedRatesRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
@@ -1207,6 +1248,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImpactRoute: ImpactRoute,
   PendingActivationRoute: PendingActivationRoute,
   PortalRoute: PortalRoute,
+  PortalV2Route: PortalV2Route,
   PrivacyRoute: PrivacyRoute,
   QuoteRoute: QuoteRoute,
   ServicesRoute: ServicesRoute,

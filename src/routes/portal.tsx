@@ -180,6 +180,9 @@ function PortalPage() {
                 <div className="font-mono text-xs text-brand-orange">{profile.shipping_mark}</div>
               )}
             </div>
+            <Button variant="outline" size="sm" asChild className="hidden sm:inline-flex">
+              <Link to="/portal-v2">Try new portal</Link>
+            </Button>
             <Button variant="outline" size="sm" asChild>
               <Link to="/account">
                 <Settings className="mr-2 h-4 w-4" /> Settings
