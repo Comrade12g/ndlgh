@@ -1,122 +1,50 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { PageHeader, StatusBadge, statusTone } from "@/components/ops/PageHeader";
-import { countByStage, STAGE_LABEL, STAGE_ORDER, stageOf } from "@/lib/cargo-pipeline";
-import { FlaskConical, PackagePlus, Ship, Wallet, Receipt, Truck, Search } from "lucide-react";
+import { createFileRoute, Link } from '@tanstack/react-router';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Card } from '@/components/ui/card';
+import { RefreshCw, ArrowUpRight, ShieldCheck } from 'lucide-react';
+import { operationsOptions } from '@/lib/v2-data';
+import { permittedSections } from '@/lib/v2-preview';
+import { countByStage, STAGE_ORDER, STAGE_LABEL, outstandingUsd } from '@/lib/cargo-pipeline';
+import { SafetyNotice, Metric, DataTable } from '@/components/v2/WorkspacePrimitives';
+import { ReceivingStation } from '@/components/v2/ReceivingStation';
+import { CounterRehearsal } from '@/components/v2/CounterRehearsal';
+import { DraftReview } from '@/components/v2/DraftReview';
 
-export const Route = createFileRoute("/_authenticated/ops-v2")({
-  head: () => ({ meta: [{ title: "Ops cockpit (preview) — NDL" }, { name: "robots", content: "noindex, nofollow" }] }),
-  component: OpsCockpit,
+export const Route = createFileRoute('/_authenticated/ops-v2')({
+  validateSearch: (s: Record<string,unknown>): { section?:string; q?:string } => ({ ...(typeof s['section'] === 'string' ? {section:s['section']} : {}), ...(typeof s['q'] === 'string' ? {q:s['q']} : {}) }),
+  loader: ({context}) => context.queryClient.ensureQueryData(operationsOptions(context.roles)),
+  head: () => ({meta:[{title:'Operations V2 — NDL'},{name:'description',content:'Safe staged workspaces for cargo, voyages, customer care and finance.'},{property:'og:title',content:'Operations V2 — NDL'},{property:'og:description',content:'NDL staged operations workspaces.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary'},{name:'robots',content:'noindex, nofollow'}]}),
+  errorComponent: ({error}) => <div className="p-8"><h1 className="text-xl font-bold">Unable to load operations</h1><p className="mt-2">{error instanceof Error ? error.message : 'Please try again.'}</p><Link to="/ops-v2">Return to V2</Link></div>,
+  notFoundComponent: () => <p className="p-8">Workspace not found.</p>,
+  component: OperationsWorkspace,
 });
-
-const ACTIONS = [
-  { to: "/v2-loading", label: "Loading workbench", hint: "Split-screen loading", icon: Ship },
-  { to: "/packages", label: "Receive cargo", hint: "Intake & labels", icon: PackagePlus },
-  { to: "/shipments", label: "Load container", hint: "Manifest & voyages", icon: Ship },
-  { to: "/invoices", label: "Review drafts", hint: "Issue USD invoices", icon: Receipt },
-  { to: "/counter", label: "Front counter", hint: "Payments & release", icon: Wallet },
-  { to: "/deliveries", label: "Deliveries", hint: "Last mile", icon: Truck },
-] as const;
-
-function OpsCockpit() {
-  const [q, setQ] = useState("");
-  const pkgs = useQuery({
-    queryKey: ["ops-v2-packages"],
-    queryFn: async () => {
-      const rows: { id: string; status: string; cbm: number; external_tracking: string | null; tracking_code: string; description: string | null; received_at: string | null; shipping_mark: string | null }[] = [];
-      for (let from = 0; ; from += 1000) {
-        const { data, error } = await supabase
-          .from("packages")
-          .select("id, status, cbm, external_tracking, tracking_code, description, received_at, shipping_mark")
-          .order("received_at", { ascending: false })
-          .range(from, from + 999);
-        if (error) throw error;
-        rows.push(...(data ?? []));
-        if (!data || data.length < 1000) break;
-      }
-      return rows;
-    },
-  });
-  const drafts = useQuery({
-    queryKey: ["ops-v2-invoices"],
-    queryFn: async () => {
-      const { data } = await supabase.from("invoices").select("id, status, total, amount_paid").eq("is_consolidated", false).not("status", "eq", "void");
-      return data ?? [];
-    },
-  });
-  const all = pkgs.data ?? [];
-  const counts = countByStage(all);
-  const cbm = (s: string) => all.filter((p) => stageOf(p.status) === s).reduce((t, p) => t + Number(p.cbm ?? 0), 0);
-  const inv = drafts.data ?? [];
-  const draftCount = inv.filter((i) => i.status === "draft").length;
-  const unpaid = inv.filter((i) => i.status !== "draft" && Number(i.total) - Number(i.amount_paid) > 0.009);
-  const unpaidUsd = unpaid.reduce((t, i) => t + Number(i.total) - Number(i.amount_paid), 0);
-  const needle = q.trim().toLowerCase();
-  const hits = needle.length < 3 ? [] : all.filter((p) => [p.external_tracking, p.tracking_code, p.shipping_mark, p.description].some((v) => v?.toLowerCase().includes(needle))).slice(0, 25);
-
-  return (
-    <div className="p-4 md:p-8">
-      <div className="mb-4 rounded-lg bg-brand-orange/10 px-4 py-2 text-sm text-brand-orange">
-        <FlaskConical className="mr-1 inline h-4 w-4" /> Preview of the new operations cockpit. All existing screens keep working.
-      </div>
-      <PageHeader eyebrow="Operations" title="Cargo cockpit" description="Every parcel, from China warehouse to collection, in one pipeline." />
-
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        {STAGE_ORDER.map((s) => (
-          <Card key={s} className={`p-4 ${s === "issue" && counts[s] ? "border-destructive" : ""}`}>
-            <div className="text-xs text-muted-foreground">{STAGE_LABEL[s]}</div>
-            <div className="font-display text-2xl font-extrabold text-brand-navy">{pkgs.isPending ? "…" : counts[s]}</div>
-            <div className="text-xs text-muted-foreground">{cbm(s).toFixed(2)} CBM</div>
-          </Card>
-        ))}
-      </div>
-
-      <div className="mt-4 grid gap-3 md:grid-cols-2">
-        <Card className="p-4"><div className="text-xs text-muted-foreground">Draft invoices waiting for review</div><div className="font-display text-2xl font-extrabold text-brand-navy">{draftCount}</div></Card>
-        <Card className="p-4"><div className="text-xs text-muted-foreground">Issued invoices unpaid</div><div className="font-display text-2xl font-extrabold text-brand-navy">{unpaid.length} · USD {unpaidUsd.toFixed(2)}</div></Card>
-      </div>
-
-      <h2 className="mt-8 mb-3 font-display text-lg font-bold text-brand-navy">Workstations</h2>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
-        {ACTIONS.map((a) => (
-          <Link key={a.to} to={a.to}>
-            <Card className="h-full p-4 transition hover:border-brand-orange">
-              <a.icon className="mb-2 h-6 w-6 text-brand-orange" />
-              <div className="font-semibold text-brand-navy">{a.label}</div>
-              <div className="text-xs text-muted-foreground">{a.hint}</div>
-            </Card>
-          </Link>
-        ))}
-      </div>
-
-      <h2 className="mt-8 mb-3 font-display text-lg font-bold text-brand-navy">Find a parcel</h2>
-      <div className="relative">
-        <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-        <Input className="pl-9" placeholder="Supplier tracking, ND#### mark or description (3+ characters)" value={q} onChange={(e) => setQ(e.target.value)} />
-      </div>
-      {needle.length >= 3 && (
-        <Card className="mt-3 overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/60 text-left text-xs uppercase text-muted-foreground"><tr><th className="p-3">Supplier tracking</th><th className="p-3">Mark</th><th className="p-3">Description</th><th className="p-3 text-right">CBM</th><th className="p-3">Status</th></tr></thead>
-            <tbody>
-              {!hits.length && <tr><td colSpan={5} className="p-4 text-center text-muted-foreground">No match.</td></tr>}
-              {hits.map((p) => (
-                <tr key={p.id} className="border-t">
-                  <td className="p-3 font-mono text-xs font-semibold text-brand-navy">{p.external_tracking || p.tracking_code}</td>
-                  <td className="p-3 font-mono text-xs">{p.shipping_mark ?? "—"}</td>
-                  <td className="p-3">{p.description ?? "—"}</td>
-                  <td className="p-3 text-right">{Number(p.cbm ?? 0).toFixed(3)}</td>
-                  <td className="p-3"><StatusBadge tone={statusTone(p.status)}>{p.status.replace("_", " ")}</StatusBadge></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Card>
-      )}
-    </div>
-  );
+function OperationsWorkspace() {
+  const {roles} = Route.useRouteContext(); const search = Route.useSearch(); const navigate = Route.useNavigate();
+  const sections = permittedSections(roles); const section = sections.find(s => s.id === search.section)?.id ?? 'overview';
+  const {data:d,refetch,isFetching} = useSuspenseQuery(operationsOptions(roles));
+  const needle = (search.q ?? '').trim().toLowerCase();
+  const match = (...values: (string | null | undefined)[]) => !needle || values.some(v => v?.toLowerCase().includes(needle));
+  const customers = new Map(d.profiles.map(p => [p.id,p]));
+  const voyages = new Map(d.shipments.map(s => [s.id,s]));
+  const cargo = d.packages.filter(p => match(p.external_tracking,p.shipping_mark,p.description));
+  const invoices = d.invoices.filter(i => match(i.number,customers.get(i.customer_id ?? '')?.shipping_mark,customers.get(i.customer_id ?? '')?.full_name,voyages.get(i.shipment_id ?? '')?.container_no));
+  const counts = countByStage(d.packages);
+  const cargoRows = cargo.map(p => [<span className="font-semibold text-brand-navy">{p.external_tracking || 'Supplier tracking missing'}</span>,p.shipping_mark ?? 'Unassigned',p.description ?? '—',p.pieces,Number(p.weight_kg).toFixed(1),Number(p.cbm).toFixed(3),p.status.replaceAll('_',' ')]);
+  const invoiceRows = invoices.map(i => [i.number,customers.get(i.customer_id ?? '')?.shipping_mark ?? '—',voyages.get(i.shipment_id ?? '')?.container_no ?? 'No container assigned',i.status,<span className="whitespace-nowrap">USD {Number(i.total).toFixed(2)}</span>,<span className="whitespace-nowrap">USD {Math.max(0,Number(i.total)-Number(i.amount_paid)).toFixed(2)}</span>,i.billing_review_reason ?? '—']);
+  return <div className="p-4 md:p-8"><header className="mb-5 flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-widest text-brand-orange">Next Day Logistics / Operations V2</p><h1 className="mt-2 text-3xl font-bold text-brand-navy">Your operations, connected.</h1><p className="mt-2 text-sm text-muted-foreground">Receive. Move. Bill. Deliver. One workspace for every step.</p></div><Button variant="outline" onClick={() => refetch()} disabled={isFetching}><RefreshCw className="mr-2 h-4 w-4" />Refresh records</Button></header><SafetyNotice />
+  <nav aria-label="V2 workspaces" className="mb-6 flex gap-2 overflow-x-auto border-b pb-3">{sections.map(s => <Link key={s.id} to="/ops-v2" search={{section:s.id}} className={`whitespace-nowrap rounded-lg px-4 py-2 text-sm font-semibold ${section === s.id ? 'bg-brand-navy text-white' : 'bg-muted text-muted-foreground'}`}>{s.label}</Link>)}</nav>
+  {section !== 'overview' && <div className="mb-5 flex flex-wrap items-center justify-between gap-3"><h2 className="text-2xl font-bold text-brand-navy">{sections.find(s => s.id === section)?.label}</h2><Input aria-label="Search workspace" className="max-w-sm" placeholder="Supplier tracking, entry code, name or reference" value={search.q ?? ''} onChange={e => navigate({to:'.',search:prev => ({...prev,q:e.target.value}),replace:true})} /></div>}
+  {section === 'overview' && <><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Metric label="Cargo in view" value={d.packages.length} hint={`${d.packages.reduce((t,p) => t+Number(p.cbm),0).toFixed(3)} CBM across authorized cargo`} /><Metric label="Active voyages" value={d.shipments.filter(s => !['closed','cancelled'].includes(s.status)).length} /><Metric label="Drafts to review" value={d.invoices.filter(i => i.status === 'draft').length} hint="Never shown as issued to customers" /><Metric label="Issued balance" value={`$${outstandingUsd(d.invoices).toFixed(2)}`} hint="USD · excludes draft and void invoices" /></div><Card className="my-5 p-5"><h2 className="mb-4 text-lg font-bold text-brand-navy">Cargo pipeline</h2><div className="grid grid-cols-2 gap-3 lg:grid-cols-6">{STAGE_ORDER.map(s => <div key={s} className="rounded-lg bg-muted p-4"><p className="text-2xl font-bold text-brand-navy">{counts[s]}</p><p className="mt-1 text-xs text-muted-foreground">{STAGE_LABEL[s]}</p></div>)}</div></Card><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{sections.filter(s => s.id !== 'overview').map(s => <Link key={s.id} to="/ops-v2" search={{section:s.id}}><Card className="flex items-center justify-between p-5 hover:border-brand-orange"><span className="font-semibold text-brand-navy">{s.label} workspace</span><ArrowUpRight className="h-5 w-5 text-brand-orange" /></Card></Link>)}</div><p className="mt-5 flex items-center gap-2 text-xs text-muted-foreground"><ShieldCheck className="h-4 w-4" />All figures reflect records your account is allowed to see, not company-wide totals for restricted roles.</p></>}
+  {section === 'receiving' && <><ReceivingStation /><h3 className="my-5 font-bold">Warehouse inventory</h3><DataTable headers={['Supplier tracking','Entry code','Description','Cartons','KG','CBM','Stage']} rows={cargoRows} /></>}
+  {section === 'loading' && <Card className="p-6"><h3 className="text-lg font-bold text-brand-navy">Split-screen container planner</h3><p className="my-3 text-sm text-muted-foreground">Select warehouse cargo, rehearse loading and review volume and weight. The real container remains unchanged.</p><Button asChild><Link to="/v2-loading">Open safe loading planner</Link></Button></Card>}
+  {section === 'voyages' && <DataTable headers={['Reference','Container','Mode','Vessel / flight','ETD','ETA','Stage','Assigned cargo']} rows={d.shipments.filter(s => match(s.ndl_reference,s.code,s.container_no,s.vessel_or_flight)).map(s => [s.ndl_reference || s.code,s.container_no ?? '—',s.mode.replaceAll('_',' '),s.vessel_or_flight ?? '—',s.etd ?? '—',s.eta ?? '—',s.status,d.links.filter(l => l.shipment_id === s.id).length])} />}
+  {section === 'billing' && <><DraftReview invoices={invoices} /><DataTable headers={['Invoice','Entry code','Container','Status','Total','Balance','Review required']} rows={invoiceRows} /></>}
+  {section === 'counter' && <><CounterRehearsal invoices={invoices} roles={roles} /><h3 className="mb-3 font-bold">Container-specific invoice balances</h3><DataTable headers={['Invoice','Entry code','Container','Status','Total','Balance','Review required']} rows={invoiceRows.filter((_,i) => invoices[i]?.status !== 'draft' && invoices[i]?.status !== 'void')} /><h3 className="my-4 font-bold">Cargo available for review — payment clearance must be checked before release</h3><DataTable headers={['Supplier tracking','Entry code','Description','Cartons','KG','CBM','Stage']} rows={cargoRows} /></>}
+  {section === 'customers' && <><DataTable headers={['Entry code','Customer','Phone','Cargo','Issued balance']} rows={d.profiles.filter(p => match(p.shipping_mark,p.full_name,p.phone)).map(p => [p.shipping_mark,p.full_name ?? '—',p.phone ?? 'No phone',d.packages.filter(k => k.customer_id === p.id).length,`USD ${outstandingUsd(d.invoices.filter(i => i.customer_id === p.id)).toFixed(2)}`])} /><h3 className="my-5 font-bold">Customer communication history — view only</h3><DataTable headers={['Event','Channel','Status','Message','Date']} rows={d.notifications.filter(n => match(n.message,n.phone,n.event_type)).map(n => [n.event_type,n.channel,n.status,n.message,new Date(n.created_at).toLocaleDateString()])} /></>}
+  {section === 'delivery' && <DataTable headers={['Delivery','Recipient','Phone','Destination','Scheduled','Status','Proof received']} rows={d.deliveries.filter(x => match(x.code,x.recipient_name,x.recipient_phone,x.city)).map(x => [x.code,x.recipient_name,x.recipient_phone,`${x.address_line1}, ${x.city}`,x.scheduled_for ?? 'Unscheduled',x.status,x.delivered_at ? new Date(x.delivered_at).toLocaleString() : 'Not delivered'])} />}
+  {section === 'sourcing' && <DataTable headers={['Request','Description','Destination country','Budget','Status','Created']} rows={d.sourcing.filter(x => match(x.code,x.title,x.description)).map(x => [x.code,x.title,x.target_country ?? '—',`${x.budget_currency ?? 'USD'} ${Number(x.budget_amount ?? 0).toFixed(2)}`,x.status,new Date(x.created_at).toLocaleDateString()])} />}
+  {section === 'reports' && <><div className="mb-5 grid gap-4 sm:grid-cols-3"><Metric label="Issued invoice total" value={`USD ${d.invoices.filter(i => !['draft','void'].includes(i.status)).reduce((t,i) => t+Number(i.total),0).toFixed(2)}`} /><Metric label="Recorded USD receipts" value={`USD ${d.payments.filter(p => p.currency === 'USD').reduce((t,p) => t+Number(p.amount),0).toFixed(2)}`} /><Metric label="Outstanding USD" value={`USD ${outstandingUsd(d.invoices).toFixed(2)}`} /></div><DataTable headers={['Payment reference','Invoice','Currency','Amount','Method','Received']} rows={d.payments.filter(p => match(p.reference,d.invoices.find(i => i.id === p.invoice_id)?.number)).map(p => [p.reference ?? '—',d.invoices.find(i => i.id === p.invoice_id)?.number ?? '—',p.currency,Number(p.amount).toFixed(2),p.method,new Date(p.received_at).toLocaleString()])} /></>}
+  <footer className="mt-8 border-t pt-4 text-xs text-muted-foreground">V2 is isolated. Existing staff screens remain available in the main menu. Publishing does not perform a cutover.</footer></div>;
 }

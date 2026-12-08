@@ -1,14 +1,13 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ops/PageHeader";
-import { getErrorMessage } from "@/lib/errors";
 import { CONTAINER_SIZES, fillPercent, fillTone, type ContainerSize } from "@/lib/container-capacity";
+import { SafetyNotice } from "@/components/v2/WorkspacePrimitives";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/v2-loading")({
@@ -18,17 +17,6 @@ export const Route = createFileRoute("/_authenticated/v2-loading")({
 
 type Pkg = { id: string; tracking_code: string; external_tracking: string | null; shipping_mark: string | null; description: string | null; cbm: number | null; weight_kg: number | null };
 const PKG_COLS = "id, tracking_code, external_tracking, shipping_mark, description, cbm, weight_kg";
-
-async function recompute(shipmentId: string) {
-  const { data } = await supabase.from("shipment_packages").select("packages(cbm, weight_kg)").eq("shipment_id", shipmentId);
-  let total_cbm = 0, total_weight_kg = 0;
-  for (const r of data ?? []) {
-    const p = r.packages as { cbm: number | null; weight_kg: number | null } | null;
-    total_cbm += Number(p?.cbm ?? 0);
-    total_weight_kg += Number(p?.weight_kg ?? 0);
-  }
-  await supabase.from("shipments").update({ total_cbm, total_weight_kg }).eq("id", shipmentId);
-}
 
 function Meter({ label, used, cap, unit }: { label: string; used: number; cap: number; unit: string }) {
   const pct = fillPercent(used, cap);
@@ -51,7 +39,7 @@ function PkgTable({ rows, sel, toggle, empty }: { rows: Pkg[]; sel: Set<string>;
           {!rows.length && <tr><td colSpan={5} className="p-6 text-center text-muted-foreground">{empty}</td></tr>}
           {rows.map((p) => (
             <tr key={p.id} className={`cursor-pointer border-t ${sel.has(p.id) ? "bg-brand-orange/10" : ""}`} onClick={() => toggle(p.id)}>
-              <td className="p-2"><input type="checkbox" readOnly checked={sel.has(p.id)} aria-label={`Select ${p.external_tracking || p.tracking_code}`} /></td>
+              <td className="p-2"><input type="checkbox" onClick={e => e.stopPropagation()} onChange={() => toggle(p.id)} checked={sel.has(p.id)} aria-label={`Select ${p.external_tracking || p.tracking_code}`} /></td>
               <td className="p-2 font-mono text-xs font-semibold text-brand-navy">{p.external_tracking || p.tracking_code}<div className="font-sans font-normal text-muted-foreground">{p.description ?? ""}</div></td>
               <td className="p-2 font-mono text-xs">{p.shipping_mark ?? "—"}</td>
               <td className="p-2 text-right">{Number(p.cbm ?? 0).toFixed(3)}</td>
@@ -65,7 +53,8 @@ function PkgTable({ rows, sel, toggle, empty }: { rows: Pkg[]; sel: Set<string>;
 }
 
 function LoadingWorkbench() {
-  const qc = useQueryClient();
+  const [planned, setPlanned] = useState<Pkg[]>([]);
+  const [removed, setRemoved] = useState<Set<string>>(new Set());
   const [shipmentId, setShipmentId] = useState("");
   const [size, setSize] = useState<ContainerSize>("40HQ");
   const [q, setQ] = useState("");
@@ -106,52 +95,35 @@ function LoadingWorkbench() {
   });
 
   const needle = q.trim().toLowerCase();
-  const left = useMemo(() => (warehouse.data ?? []).filter((p) => !needle || [p.external_tracking, p.tracking_code, p.shipping_mark, p.description].some((v) => v?.toLowerCase().includes(needle))), [warehouse.data, needle]);
-  const right = loaded.data ?? [];
+  const left = useMemo(() => (warehouse.data ?? []).filter((p) => !planned.some(r => r.id === p.id)).concat((loaded.data ?? []).filter(p => removed.has(p.id))).filter((p) => !needle || [p.external_tracking, p.tracking_code, p.shipping_mark, p.description].some((v) => v?.toLowerCase().includes(needle))), [warehouse.data, loaded.data, planned, removed, needle]);
+  const right = [...(loaded.data ?? []).filter(p => !removed.has(p.id)), ...planned];
   const sum = (rows: Pkg[], k: "cbm" | "weight_kg") => rows.reduce((t, p) => t + Number(p[k] ?? 0), 0);
   const pickedRows = left.filter((p) => pick.has(p.id));
   const cap = CONTAINER_SIZES[size];
 
-  const refresh = async () => {
-    setPick(new Set()); setDrop(new Set());
-    await Promise.all([qc.invalidateQueries({ queryKey: ["v2-warehouse-cargo"] }), qc.invalidateQueries({ queryKey: ["v2-container-cargo", shipmentId] })]);
+  const loadPreview = () => {
+    const selected = left.filter(p => pick.has(p.id));
+    setPlanned(prev => [...prev, ...selected.filter(p => !(loaded.data ?? []).some(r => r.id === p.id))]);
+    setRemoved(prev => new Set([...prev].filter(id => !pick.has(id))));
+    setPick(new Set());
   };
-  const load = useMutation({
-    mutationFn: async () => {
-      const ids = [...pick];
-      const { error } = await supabase.from("shipment_packages").insert(ids.map((package_id) => ({ shipment_id: shipmentId, package_id })));
-      if (error) throw error;
-      const { error: e2 } = await supabase.from("packages").update({ status: "loaded" }).in("id", ids);
-      if (e2) throw e2;
-      await recompute(shipmentId);
-      return ids.length;
-    },
-    onSuccess: async (n) => { toast.success(`${n} parcel(s) loaded`); await refresh(); },
-    onError: (e) => toast.error(getErrorMessage(e)),
-  });
-  const unload = useMutation({
-    mutationFn: async () => {
-      const ids = [...drop];
-      const { error } = await supabase.from("shipment_packages").delete().eq("shipment_id", shipmentId).in("package_id", ids);
-      if (error) throw error;
-      await supabase.from("packages").update({ status: "received" }).in("id", ids);
-      await recompute(shipmentId);
-      return ids.length;
-    },
-    onSuccess: async (n) => { toast.success(`${n} parcel(s) returned to warehouse`); await refresh(); },
-    onError: (e) => toast.error(getErrorMessage(e)),
-  });
+  const unloadPreview = () => {
+    setPlanned(prev => prev.filter(p => !drop.has(p.id)));
+    setRemoved(prev => new Set([...prev,...right.filter(p => drop.has(p.id) && (loaded.data ?? []).some(r => r.id === p.id)).map(p => p.id)]));
+    setDrop(new Set());
+  };
 
   const flip = (set: Set<string>, setter: (s: Set<string>) => void) => (id: string) => { const n = new Set(set); if (n.has(id)) n.delete(id); else n.add(id); setter(n); };
 
   return (
     <div className="p-4 md:p-8">
+      <SafetyNotice />
       <Link to="/ops-v2" className="text-sm text-brand-sky">← Cockpit</Link>
       <PageHeader eyebrow="Operations · new" title="Container loading workbench" description="Warehouse cargo on the left, the container on the right. Watch the fill meters as you load." />
 
       <Card className="mb-4 grid gap-4 p-4 md:grid-cols-[2fr_1fr_3fr]">
         <label className="text-sm">Container
-          <select className="mt-1 w-full rounded-md border bg-background p-2" value={shipmentId} onChange={(e) => { setShipmentId(e.target.value); setDrop(new Set()); }}>
+          <select className="mt-1 w-full rounded-md border bg-background p-2" value={shipmentId} onChange={(e) => { setShipmentId(e.target.value); setDrop(new Set()); setPick(new Set()); setPlanned([]); setRemoved(new Set()); }}>
             <option value="">Choose an open container…</option>
             {(shipments.data ?? []).map((s) => <option key={s.id} value={s.id}>{s.ndl_reference || s.code}{s.container_no ? ` · ${s.container_no}` : ""} ({s.mode})</option>)}
           </select>
@@ -178,12 +150,12 @@ function LoadingWorkbench() {
         </Card>
 
         <div className="flex flex-row justify-center gap-2 xl:flex-col">
-          <Button disabled={!shipmentId || !pick.size || load.isPending} onClick={() => load.mutate()}>Load {pick.size || ""} <ArrowRight className="ml-1 h-4 w-4" /></Button>
-          <Button variant="outline" disabled={!drop.size || unload.isPending} onClick={() => unload.mutate()}><ArrowLeft className="mr-1 h-4 w-4" /> Unload {drop.size || ""}</Button>
+          <Button disabled={!shipmentId || !pick.size || loaded.isPending || sum(right, "cbm") + sum(pickedRows, "cbm") > cap.cbm || sum(right, "weight_kg") + sum(pickedRows, "weight_kg") > cap.kg} onClick={loadPreview}>Rehearse load {pick.size || ""} <ArrowRight className="ml-1 h-4 w-4" /></Button>
+          <Button variant="outline" disabled={!drop.size} onClick={unloadPreview}><ArrowLeft className="mr-1 h-4 w-4" /> Rehearse unload {drop.size || ""}</Button>
         </div>
 
         <Card className="overflow-hidden">
-          <div className="border-b p-3"><h2 className="font-display font-bold text-brand-navy">In container · {right.length} parcels · {sum(right, "cbm").toFixed(2)} CBM</h2></div>
+          <div className="border-b p-3"><h2 className="font-display font-bold text-brand-navy">Planned container · {right.length} parcels · {sum(right, "cbm").toFixed(2)} CBM</h2></div>
           <PkgTable rows={right} sel={drop} toggle={flip(drop, setDrop)} empty={shipmentId ? "Container is empty." : "Choose a container above."} />
         </Card>
       </div>
