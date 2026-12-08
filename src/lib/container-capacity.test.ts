@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it } from "bun:test";
 import { CONTAINER_SIZES, fillPercent, fillTone } from "@/lib/container-capacity";
 
 describe("container capacity", () => {
