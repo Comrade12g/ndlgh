@@ -8,15 +8,16 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ops/PageHeader";
 import { CONTAINER_SIZES, fillPercent, fillTone, type ContainerSize } from "@/lib/container-capacity";
-import { ArrowLeft, ArrowRight, Search } from "lucide-react";
+import { ArrowLeft, ArrowRight, Download, Search } from "lucide-react";
+import { customsManifestCsv, unmatchedCount } from "@/lib/customs-manifest";
 
 export const Route = createFileRoute("/_authenticated/v2-loading")({
   head: () => ({ meta: [{ title: "Container loading workbench — NDL" }, { name: "robots", content: "noindex, nofollow" }] }),
   component: LoadingWorkbench,
 });
 
-type Pkg = { id: string; tracking_code: string; external_tracking: string | null; shipping_mark: string | null; description: string | null; cbm: number | null; weight_kg: number | null };
-const PKG_COLS = "id, tracking_code, external_tracking, shipping_mark, description, cbm, weight_kg";
+type Pkg = { id: string; tracking_code: string; external_tracking: string | null; shipping_mark: string | null; description: string | null; cbm: number | null; weight_kg: number | null; pieces: number | null };
+const PKG_COLS = "id, tracking_code, external_tracking, shipping_mark, description, cbm, weight_kg, pieces";
 
 function Meter({ label, used, cap, unit }: { label: string; used: number; cap: number; unit: string }) {
   const pct = fillPercent(used, cap);
@@ -64,7 +65,7 @@ function LoadingWorkbench() {
   const shipments = useQuery({
     queryKey: ["v2-open-shipments"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("shipments").select("id, code, ndl_reference, container_no, status, mode").in("status", ["planning", "loading"]).order("created_at", { ascending: false });
+      const { data, error } = await supabase.from("shipments").select("id, code, ndl_reference, container_no, seal_no, vessel_or_flight, bol_no, port_of_loading, port_of_discharge, status, mode").in("status", ["planning", "loading"]).order("created_at", { ascending: false });
       if (error) throw error;
       return data ?? [];
     },
@@ -138,6 +139,12 @@ function LoadingWorkbench() {
   });
   void planned; void removed; void setPlanned; void setRemoved;
 
+  const currentShipment = (shipments.data ?? []).find((s) => s.id === shipmentId);
+  const downloadManifest = () => {
+    if (!currentShipment) return;
+    const blob = new Blob([customsManifestCsv(currentShipment, right)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `${currentShipment.container_no || currentShipment.code}-customs-manifest.csv`; a.click(); URL.revokeObjectURL(url);
+  };
   const flip = (set: Set<string>, setter: (s: Set<string>) => void) => (id: string) => { const n = new Set(set); if (n.has(id)) n.delete(id); else n.add(id); setter(n); };
 
   return (
@@ -179,7 +186,9 @@ function LoadingWorkbench() {
         </div>
 
         <Card className="overflow-hidden">
-          <div className="border-b p-3"><h2 className="font-display font-bold text-brand-navy">Container · {right.length} parcels · {sum(right, "cbm").toFixed(2)} CBM</h2></div>
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b p-3"><h2 className="font-display font-bold text-brand-navy">Container · {right.length} parcels · {sum(right, "cbm").toFixed(2)} CBM</h2>
+            <Button size="sm" variant="outline" disabled={!currentShipment || !right.length} onClick={downloadManifest}><Download className="mr-1 h-4 w-4" /> Customs manifest</Button></div>
+          {unmatchedCount(right) > 0 && <p className="border-b bg-brand-orange/10 p-2 text-xs text-brand-navy">{unmatchedCount(right)} parcel(s) have no customer. They will show as "Pending claim" on the manifest and won't be billed until assigned.</p>}
           <PkgTable rows={right} sel={drop} toggle={flip(drop, setDrop)} empty={shipmentId ? "Container is empty." : "Choose a container above."} />
         </Card>
       </div>
