@@ -581,7 +581,7 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
   const nextStep = stepIdx >= 0 ? PIPELINE[stepIdx + 1] : undefined;
 
   return (
-    <DialogContent className="max-w-2xl">
+    <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
       <DialogHeader>
         <DialogTitle className="flex flex-wrap items-center justify-between gap-2 pr-6">
           <span className="font-mono">{shipment.code}</span>
@@ -642,7 +642,15 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 rounded-md bg-muted p-3">
+        <div className="grid grid-cols-2 gap-3 rounded-md bg-muted p-3 sm:grid-cols-4">
+          <div>
+            <div className="text-xs text-muted-foreground">Total PCS</div>
+            <div className="font-bold">{(loadedPackages ?? []).reduce((a, p) => a + Number(p.pieces ?? 1), 0)}</div>
+          </div>
+          <div>
+            <div className="text-xs text-muted-foreground">Invoiced USD</div>
+            <div className="font-bold">{(billing ?? []).reduce((a, i) => a + Number(i.total), 0).toFixed(2)}</div>
+          </div>
           <div>
             <div className="text-xs text-muted-foreground">Total CBM</div>
             <div className="font-bold">{Number(shipment.total_cbm).toFixed(3)}</div>
@@ -681,28 +689,60 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
               No packages loaded yet.
             </div>
           ) : (
-            <div className="max-h-[40vh] overflow-y-auto rounded-md border">
-              {loadedPackages.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex items-center justify-between border-b px-3 py-2 text-sm last:border-b-0"
-                >
-                  <div>
-                    <div className="font-mono text-xs font-semibold text-brand-navy">
-                      {p.external_tracking || p.tracking_code}
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      {p.shipping_mark ?? "unmatched"} · {Number(p.weight_kg).toFixed(1)}kg ·{" "}
-                      {Number(p.cbm).toFixed(3)} CBM
-                    </div>
-                  </div>
-                  {canEditLoad && (
-                    <Button size="icon" variant="ghost" onClick={() => removePackage.mutate(p.id)}>
-                      <Trash2 className="h-4 w-4 text-red-600" />
-                    </Button>
-                  )}
-                </div>
-              ))}
+            <div className="max-h-[45vh] overflow-auto rounded-md border">
+              <table className="w-full min-w-[640px] text-xs">
+                <thead className="sticky top-0 bg-muted text-[11px] uppercase tracking-wider text-muted-foreground">
+                  <tr>
+                    <th className="px-3 py-2 text-left">Mark</th>
+                    <th className="px-3 py-2 text-left">Description</th>
+                    <th className="px-3 py-2 text-right">Pcs</th>
+                    <th className="px-3 py-2 text-right">KG</th>
+                    <th className="px-3 py-2 text-right">CBM</th>
+                    <th className="px-3 py-2 text-left">Supplier tracking</th>
+                    {canEditLoad && <th className="w-10" />}
+                  </tr>
+                </thead>
+                <tbody>
+                  {loadedPackages.map((p) => {
+                    const codes = String(p.external_tracking || p.tracking_code || "").split(/[\/,;\s]+/).filter(Boolean);
+                    return (
+                      <tr key={p.id} className="border-t align-top">
+                        <td className="whitespace-nowrap px-3 py-2 font-semibold text-brand-navy">{p.shipping_mark ?? <span className="text-orange-600">Unmatched</span>}</td>
+                        <td className="max-w-[160px] truncate px-3 py-2" title={p.description ?? ""}>{p.description || "—"}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{p.pieces ?? 1}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{Number(p.weight_kg).toFixed(1)}</td>
+                        <td className="px-3 py-2 text-right tabular-nums">{Number(p.cbm).toFixed(3)}</td>
+                        <td className="px-3 py-2">
+                          <div className="flex max-w-[260px] flex-wrap gap-1">
+                            {codes.slice(0, 3).map((c) => (
+                              <span key={c} className="rounded bg-muted px-1.5 py-0.5 font-mono text-[10px]">{c}</span>
+                            ))}
+                            {codes.length > 3 && (
+                              <span className="rounded bg-brand-navy/10 px-1.5 py-0.5 text-[10px] font-semibold text-brand-navy" title={codes.slice(3).join("\n")}>+{codes.length - 3} more</span>
+                            )}
+                          </div>
+                        </td>
+                        {canEditLoad && (
+                          <td className="px-1 py-1">
+                            <Button size="icon" variant="ghost" aria-label="Remove package" onClick={() => removePackage.mutate(p.id)}>
+                              <Trash2 className="h-4 w-4 text-red-600" />
+                            </Button>
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot className="border-t bg-muted/50 font-semibold">
+                  <tr>
+                    <td className="px-3 py-2" colSpan={2}>Totals · {loadedPackages.length} parcels</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{loadedPackages.reduce((a, p) => a + Number(p.pieces ?? 1), 0)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{loadedPackages.reduce((a, p) => a + Number(p.weight_kg), 0).toFixed(1)}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{loadedPackages.reduce((a, p) => a + Number(p.cbm), 0).toFixed(3)}</td>
+                    <td colSpan={canEditLoad ? 2 : 1} />
+                  </tr>
+                </tfoot>
+              </table>
             </div>
           )}
         </div>
