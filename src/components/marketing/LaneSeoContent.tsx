@@ -110,6 +110,23 @@ function H2({ children }: { children: React.ReactNode }) {
 export function ChinaLaneContent() {
   return (
     <div className="max-w-3xl">
+      <H2>China to Ghana shipping rates at a glance</H2>
+      <p className="mt-4 text-muted-foreground">NDL Cargo Ghana ships sea freight from China to Ghana from ${B.seaLclFromUsdPerCbm} per CBM with LCL customs clearing included, in about {B.seaLclDays} days. Air freight costs ${B.airNormalUsdPerKg}/kg for normal goods and ${B.airSpecialUsdPerKg}/kg for special goods, in about {B.airDays} days.</p>
+      <div className="mt-4 overflow-x-auto rounded-lg border">
+        <table className="w-full text-left text-sm">
+          <caption className="sr-only">NDL Cargo Ghana China to Ghana rates and transit times</caption>
+          <thead className="bg-muted text-brand-navy">
+            <tr><th className="px-3 py-2">Service</th><th className="px-3 py-2">Rate (USD)</th><th className="px-3 py-2">Transit</th><th className="px-3 py-2">China warehouse</th></tr>
+          </thead>
+          <tbody className="text-muted-foreground">
+            <tr className="border-t"><td className="px-3 py-2">Sea freight LCL (customs clearing included)</td><td className="px-3 py-2">${B.seaLclFromUsdPerCbm} per CBM</td><td className="px-3 py-2">{B.seaLclDays} days</td><td className="px-3 py-2">Guangzhou/Foshan, Yiwu</td></tr>
+            <tr className="border-t"><td className="px-3 py-2">Air freight, normal goods</td><td className="px-3 py-2">${B.airNormalUsdPerKg} per kg</td><td className="px-3 py-2">{B.airDays} days</td><td className="px-3 py-2">Guangzhou</td></tr>
+            <tr className="border-t"><td className="px-3 py-2">Air freight, special goods</td><td className="px-3 py-2">${B.airSpecialUsdPerKg} per kg</td><td className="px-3 py-2">{B.airDays} days</td><td className="px-3 py-2">Guangzhou</td></tr>
+            <tr className="border-t"><td className="px-3 py-2">Full container (20ft, 40ft, 40ft HC)</td><td className="px-3 py-2">Quoted per booking</td><td className="px-3 py-2">Ask for schedule</td><td className="px-3 py-2">Any China port</td></tr>
+          </tbody>
+        </table>
+      </div>
+
       <H2>Our China to Ghana shipping options</H2>
       <div className="mt-4 space-y-4 text-muted-foreground">
         <p><strong className="text-brand-navy">Sea freight LCL (groupage).</strong> Best for small and medium importers. Your goods share a container with other NDL customers, so you pay by volume (CBM) and not for a whole container. From ${B.seaLclFromUsdPerCbm}/CBM, customs clearing included. Transit: {B.seaLclDays} days.</p>

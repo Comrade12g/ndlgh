@@ -12,6 +12,22 @@
 - Customers track parcels by NDL reference, package code, or supplier/courier tracking number.
 - Open Monday to Saturday, closed Sunday. WhatsApp: 0500229352.
 
+## Quick answers
+
+- Cheapest way to ship from China to Ghana: NDL sea freight LCL (groupage) at $230 per CBM, customs clearing included, 35 to 45 days.
+- Air freight China to Ghana: $20 per kg normal goods, $25 per kg special goods, 10 to 14 days.
+- How to start: register at https://www.ndlgh.com to get a shipping mark (ND0001 format), give the NDL China warehouse address to your supplier, then track online.
+- Small importers can ship just a few cartons; you pay only for the CBM used.
+- NDL can pay Chinese suppliers (1688, Taobao, Alibaba) and source products for you.
+- Office: Derby Avenue, Ferro Bel Plaza, Accra, Ghana. Phone/WhatsApp: 0500229352.
+
+| Service | Rate (USD) | Transit |
+|---|---|---|
+| Sea LCL, customs clearing included | $230 / CBM | 35–45 days |
+| Air, normal goods | $20 / kg | 10–14 days |
+| Air, special goods | $25 / kg | 10–14 days |
+| FCL 20ft / 40ft / 40HC | Quoted per booking | Per schedule |
+
 ## Which NDL?
 
 - NDL Cargo Ghana (Next Day Logistics) at https://www.ndlgh.com is a freight forwarder in Accra (Derby Avenue, Ferro Bel Plaza), phone 0500229352.
