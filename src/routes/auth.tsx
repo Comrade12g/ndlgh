@@ -51,7 +51,7 @@ async function routeAfterSignIn(navigate: ReturnType<typeof useNavigate>) {
   if (!u.user) return;
   const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", u.user.id);
   const isStaff = (roles ?? []).some((r) => STAFF_ROLES.includes(r.role));
-  navigate({ to: isStaff ? "/dashboard" : "/portal" });
+  navigate({ to: isStaff ? "/ops-v2" : "/portal" });
 }
 
 function AuthPage() {

@@ -24,6 +24,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ImpactRouteImport } from './routes/impact'
 import { Route as PendingActivationRouteImport } from './routes/pending-activation'
 import { Route as PortalRouteImport } from './routes/portal'
+import { Route as PortalClassicRouteImport } from './routes/portal-classic'
 import { Route as PortalV2RouteImport } from './routes/portal-v2'
 import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as QuoteRouteImport } from './routes/quote'
@@ -141,6 +142,11 @@ const PendingActivationRoute = PendingActivationRouteImport.update({
 const PortalRoute = PortalRouteImport.update({
   id: '/portal',
   path: '/portal',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortalClassicRoute = PortalClassicRouteImport.update({
+  id: '/portal-classic',
+  path: '/portal-classic',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PortalV2Route = PortalV2RouteImport.update({
@@ -388,6 +394,7 @@ export interface FileRoutesByFullPath {
   '/impact': typeof ImpactRoute
   '/pending-activation': typeof PendingActivationRoute
   '/portal': typeof PortalRoute
+  '/portal-classic': typeof PortalClassicRoute
   '/portal-v2': typeof PortalV2Route
   '/privacy': typeof PrivacyRoute
   '/quote': typeof QuoteRoute
@@ -448,6 +455,7 @@ export interface FileRoutesByTo {
   '/impact': typeof ImpactRoute
   '/pending-activation': typeof PendingActivationRoute
   '/portal': typeof PortalRoute
+  '/portal-classic': typeof PortalClassicRoute
   '/portal-v2': typeof PortalV2Route
   '/privacy': typeof PrivacyRoute
   '/quote': typeof QuoteRoute
@@ -510,6 +518,7 @@ export interface FileRoutesById {
   '/impact': typeof ImpactRoute
   '/pending-activation': typeof PendingActivationRoute
   '/portal': typeof PortalRoute
+  '/portal-classic': typeof PortalClassicRoute
   '/portal-v2': typeof PortalV2Route
   '/privacy': typeof PrivacyRoute
   '/quote': typeof QuoteRoute
@@ -572,6 +581,7 @@ export interface FileRouteTypes {
     | '/impact'
     | '/pending-activation'
     | '/portal'
+    | '/portal-classic'
     | '/portal-v2'
     | '/privacy'
     | '/quote'
@@ -632,6 +642,7 @@ export interface FileRouteTypes {
     | '/impact'
     | '/pending-activation'
     | '/portal'
+    | '/portal-classic'
     | '/portal-v2'
     | '/privacy'
     | '/quote'
@@ -693,6 +704,7 @@ export interface FileRouteTypes {
     | '/impact'
     | '/pending-activation'
     | '/portal'
+    | '/portal-classic'
     | '/portal-v2'
     | '/privacy'
     | '/quote'
@@ -755,6 +767,7 @@ export interface RootRouteChildren {
   ImpactRoute: typeof ImpactRoute
   PendingActivationRoute: typeof PendingActivationRoute
   PortalRoute: typeof PortalRoute
+  PortalClassicRoute: typeof PortalClassicRoute
   PortalV2Route: typeof PortalV2Route
   PrivacyRoute: typeof PrivacyRoute
   QuoteRoute: typeof QuoteRoute
@@ -882,6 +895,13 @@ declare module '@tanstack/react-router' {
       path: '/portal'
       fullPath: '/portal'
       preLoaderRoute: typeof PortalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portal-classic': {
+      id: '/portal-classic'
+      path: '/portal-classic'
+      fullPath: '/portal-classic'
+      preLoaderRoute: typeof PortalClassicRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/portal-v2': {
@@ -1269,6 +1289,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImpactRoute: ImpactRoute,
   PendingActivationRoute: PendingActivationRoute,
   PortalRoute: PortalRoute,
+  PortalClassicRoute: PortalClassicRoute,
   PortalV2Route: PortalV2Route,
   PrivacyRoute: PrivacyRoute,
   QuoteRoute: QuoteRoute,
