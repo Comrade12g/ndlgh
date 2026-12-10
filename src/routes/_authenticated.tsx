@@ -110,17 +110,32 @@ const MONEY = ["admin", "accountant", "sales", "sales_accountant"];
 
 // Four workspaces, ordered the way cargo and money flow through NDL.
 const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
-  { title: "", items: [{ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ALL }, { to: "/ops-v2", label: "Operations cockpit", icon: Radar, roles: ALL }, { to: "/v2-loading", label: "Loading workbench", icon: Radar, roles: ["admin", "ops_warehouse"] }] },
+  { title: "", items: [{ to: "/ops-v2", label: "Operations cockpit", icon: Radar, roles: ALL }] },
   {
-    title: "Cargo",
+    title: "Warehouse",
     items: [
+      { to: "/v2-loading", label: "Container loading", icon: Package, roles: ["admin", "ops_warehouse"] },
       { to: "/arrivals", label: "Arrival list", icon: FileText, roles: OPS },
-      { to: "/packages", label: "Packages", icon: Package, roles: OPS },
-      { to: "/containers", label: "Container bookings", icon: Ship, roles: ALL },
-      { to: "/shipments", label: "Shipments", icon: Ship, roles: ["admin", "ops_warehouse", "sales", "sales_accountant", "customer_service"] },
-      { to: "/eta-board", label: "ETA Tracking", icon: Radar, roles: ["admin", "ops_warehouse", "customer_service", "sourcing_agent"] },
-      { to: "/counter", label: "Front counter", icon: Wallet, roles: ["admin", "customer_service", "accountant", "sales_accountant", "ops_warehouse"] },
+      { to: "/packages", label: "Cargo inventory", icon: Package, roles: OPS },
+    ],
+  },
+  {
+    title: "Freight",
+    items: [
+      { to: "/shipments", label: "Containers & voyages", icon: Ship, roles: ["admin", "ops_warehouse", "sales", "sales_accountant", "customer_service"] },
+      { to: "/containers", label: "FCL bookings", icon: Ship, roles: ALL },
+      { to: "/eta-board", label: "ETA tracking", icon: Radar, roles: ["admin", "ops_warehouse", "customer_service", "sourcing_agent"] },
+      { to: "/counter", label: "Release & gate pass", icon: Wallet, roles: ["admin", "customer_service", "accountant", "sales_accountant", "ops_warehouse"] },
       { to: "/deliveries", label: "Deliveries", icon: Truck, roles: ["admin", "ops_warehouse", "driver", "customer_service"] },
+    ],
+  },
+  {
+    title: "Finance",
+    items: [
+      { to: "/invoices", label: "Invoices", icon: Receipt, roles: MONEY },
+      { to: "/rates", label: "Rates", icon: Tags, roles: MONEY },
+      { to: "/treasury/accounts", label: "Treasury", icon: Wallet, roles: ["admin", "accountant", "sales_accountant"] },
+      { to: "/reports", label: "Reports", icon: BarChart3, roles: ["admin", "accountant", "sales_accountant"] },
     ],
   },
   {
@@ -134,15 +149,6 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
     ],
   },
   {
-    title: "Money",
-    items: [
-      { to: "/invoices", label: "Invoices", icon: Receipt, roles: MONEY },
-      { to: "/rates", label: "Rates", icon: Tags, roles: MONEY },
-      { to: "/treasury/accounts", label: "Treasury", icon: Wallet, roles: ["admin", "accountant", "sales_accountant"] },
-      { to: "/reports", label: "Reports", icon: BarChart3, roles: ["admin", "accountant", "sales_accountant"] },
-    ],
-  },
-  {
     title: "Admin",
     items: [
       { to: "/admin/users", label: "Users", icon: Settings, roles: ["admin"] },
@@ -150,6 +156,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
       { to: "/admin/gallery", label: "Gallery", icon: Settings, roles: ["admin"] },
       { to: "/admin/guides", label: "Guides CMS", icon: FileText, roles: ["admin"] },
       { to: "/admin/audit", label: "Invite log", icon: Settings, roles: ["admin"] },
+      { to: "/dashboard", label: "Classic dashboard", icon: LayoutDashboard, roles: ALL },
     ],
   },
 ];
@@ -204,7 +211,7 @@ function StaffLayout() {
   const SidebarBody = ({ onNavigate }: { onNavigate?: () => void }) => (
     <>
       <div className="border-b border-sidebar-border p-5">
-        <Link to="/dashboard" className="flex items-center gap-3" onClick={onNavigate}>
+        <Link to="/ops-v2" className="flex items-center gap-3" onClick={onNavigate}>
           <div className="rounded-lg bg-white p-1.5">
             <img src={logoAsset.url} alt="NDL" className="h-7 w-7" />
           </div>

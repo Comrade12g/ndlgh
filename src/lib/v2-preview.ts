@@ -1,4 +1,4 @@
-// Pure rehearsal rules: no storage or network writes are allowed here.
+// Pure cockpit rules (sections, validation, previews); no storage or network writes here.
 export const V2_SECTIONS = [
   { id: 'overview', label: 'Overview', roles: [] },
   { id: 'receiving', label: 'Receiving', roles: ['admin', 'ops_warehouse', 'customer_service'] },
