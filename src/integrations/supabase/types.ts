@@ -1731,6 +1731,30 @@ export type Database = {
           },
         ]
       }
+      supplier_tracking_registry: {
+        Row: {
+          package_id: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          package_id: string
+          token: string
+        }
+        Update: {
+          package_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "supplier_tracking_registry_package_id_fkey"
+            columns: ["package_id"]
+            isOneToOne: false
+            referencedRelation: "packages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       suppliers: {
         Row: {
           city: string | null
@@ -2134,6 +2158,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      supplier_tracking_tokens: { Args: { _value: string }; Returns: string[] }
     }
     Enums: {
       app_role:
