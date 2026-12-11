@@ -1,4 +1,9 @@
 # Current work
+## Approved duplicate-cargo cleanup
+- [ ] Remove the four confirmed December 10 ND0068 duplicates only.
+- [ ] Enforce normalized supplier tracking uniqueness across every write path without changing other historical cargo.
+- [ ] Test rejection and verify original cargo and financial records remain intact.
+
 ## Safe parallel ERP and customer portal rebuild
 - [ ] Build unified V2 staff workspaces: overview, receiving, loading, voyages, billing, counter, customers, delivery, sourcing, reports.
 - [ ] Replace V2 live writes with clearly labeled in-memory rehearsal controls.
