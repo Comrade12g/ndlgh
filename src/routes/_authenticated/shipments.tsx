@@ -29,6 +29,8 @@ import { getErrorMessage } from "@/lib/errors";
 import { sanitizePostgrestTerm } from "@/lib/utils";
 import { notifyCustomer, type NotificationEvent } from "@/lib/notifications";
 import { waTemplates } from "@/lib/whatsapp";
+import { downloadStoredInvoice } from "@/lib/invoice-download";
+import { createPackingListPdf } from "@/lib/packing-list-pdf";
 
 export const Route = createFileRoute("/_authenticated/shipments")({
   head: () => ({ meta: [{ title: "Container operations | NDL Ops" }, { name: "description", content: "Load NDL cargo, export manifests and prepare separate customer container invoices." }, { property: "og:title", content: "Container operations | NDL Ops" }, { property: "og:description", content: "Manage NDL container cargo and billing." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -752,7 +754,11 @@ function ShipmentDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
           const rows = [["Container", "Customer mark", "Supplier tracking", "Description", "Pieces", "CBM", "Weight kg"], ...(loadedPackages ?? []).map((p) => [shipment.container_no || shipment.code, p.shipping_mark, p.external_tracking || p.tracking_code, p.description, p.pieces, p.cbm, p.weight_kg])];
           const blob = new Blob(["\uFEFF" + rows.map((r) => r.map(esc).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
           const url = URL.createObjectURL(blob); const a = document.createElement("a"); a.href = url; a.download = `${shipment.code}-manifest.csv`; a.click(); URL.revokeObjectURL(url);
-        }}><FileText className="mr-1 h-3 w-3" />Manifest CSV</Button></div><div className="max-h-48 overflow-auto">{billing?.map((i) => <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-xs"><span>{i.profiles?.shipping_mark || "—"} · {i.number}</span><span>USD {Number(i.total).toFixed(2)} · {i.status}</span></div>)}</div></div>
+        }}><FileText className="mr-1 h-3 w-3" />Manifest CSV</Button><Button size="sm" variant="outline" disabled={!loadedPackages?.length} onClick={() => { createPackingListPdf(shipment, loadedPackages ?? []).save(`${shipment.container_no || shipment.code}-packing-list.pdf`); }}><FileText className="mr-1 h-3 w-3" />Packing list PDF</Button><Button size="sm" variant="outline" disabled={!billing?.length} onClick={async () => {
+          let ok = 0;
+          for (const i of billing ?? []) { try { await downloadStoredInvoice(i.id); ok++; } catch (e) { toast.error(`${i.number}: ${getErrorMessage(e)}`); } }
+          toast.success(`Downloaded ${ok} invoice${ok === 1 ? "" : "s"}`);
+        }}><FileText className="mr-1 h-3 w-3" />All invoices (PDF)</Button></div><div className="max-h-48 overflow-auto">{billing?.map((i) => <div key={i.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-2 text-xs"><span>{i.profiles?.shipping_mark || "—"} · {i.number}</span><span>USD {Number(i.total).toFixed(2)} · {i.status}</span></div>)}</div></div>
         <DialogFooter className="flex-wrap gap-2 sm:justify-between">
           {shipment.status !== "cancelled" && shipment.status !== "closed" && (
             <Button

@@ -149,7 +149,7 @@ function LoadingWorkbench() {
 
   return (
     <div className="p-4 md:p-8">
-      <Link to="/ops-v2" className="text-sm text-brand-sky">← Cockpit</Link>
+      <Link to="/dashboard" className="text-sm text-brand-sky">← Dashboard</Link>
       <PageHeader eyebrow="Operations · new" title="Container loading workbench" description="Warehouse cargo on the left, the container on the right. Watch the fill meters as you load." />
 
       <Card className="mb-4 grid gap-4 p-4 md:grid-cols-[2fr_1fr_3fr]">

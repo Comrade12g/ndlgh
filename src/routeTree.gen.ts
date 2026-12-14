@@ -40,7 +40,6 @@ import { Route as AuthenticatedDashboardRouteImport } from './routes/_authentica
 import { Route as AuthenticatedDeliveriesRouteImport } from './routes/_authenticated/deliveries'
 import { Route as AuthenticatedEtaBoardRouteImport } from './routes/_authenticated/eta-board'
 import { Route as AuthenticatedInvoicesRouteImport } from './routes/_authenticated/invoices'
-import { Route as AuthenticatedOpsV2RouteImport } from './routes/_authenticated/ops-v2'
 import { Route as AuthenticatedPackagesRouteImport } from './routes/_authenticated/packages'
 import { Route as AuthenticatedRatesRouteImport } from './routes/_authenticated/rates'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
@@ -224,11 +223,6 @@ const AuthenticatedInvoicesRoute = AuthenticatedInvoicesRouteImport.update({
   path: '/invoices',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
-const AuthenticatedOpsV2Route = AuthenticatedOpsV2RouteImport.update({
-  id: '/ops-v2',
-  path: '/ops-v2',
-  getParentRoute: () => AuthenticatedRoute,
-} as any)
 const AuthenticatedPackagesRoute = AuthenticatedPackagesRouteImport.update({
   id: '/packages',
   path: '/packages',
@@ -410,7 +404,6 @@ export interface FileRoutesByFullPath {
   '/deliveries': typeof AuthenticatedDeliveriesRoute
   '/eta-board': typeof AuthenticatedEtaBoardRoute
   '/invoices': typeof AuthenticatedInvoicesRoute
-  '/ops-v2': typeof AuthenticatedOpsV2Route
   '/packages': typeof AuthenticatedPackagesRoute
   '/rates': typeof AuthenticatedRatesRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -471,7 +464,6 @@ export interface FileRoutesByTo {
   '/deliveries': typeof AuthenticatedDeliveriesRoute
   '/eta-board': typeof AuthenticatedEtaBoardRoute
   '/invoices': typeof AuthenticatedInvoicesRoute
-  '/ops-v2': typeof AuthenticatedOpsV2Route
   '/packages': typeof AuthenticatedPackagesRoute
   '/rates': typeof AuthenticatedRatesRoute
   '/reports': typeof AuthenticatedReportsRoute
@@ -534,7 +526,6 @@ export interface FileRoutesById {
   '/_authenticated/deliveries': typeof AuthenticatedDeliveriesRoute
   '/_authenticated/eta-board': typeof AuthenticatedEtaBoardRoute
   '/_authenticated/invoices': typeof AuthenticatedInvoicesRoute
-  '/_authenticated/ops-v2': typeof AuthenticatedOpsV2Route
   '/_authenticated/packages': typeof AuthenticatedPackagesRoute
   '/_authenticated/rates': typeof AuthenticatedRatesRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
@@ -597,7 +588,6 @@ export interface FileRouteTypes {
     | '/deliveries'
     | '/eta-board'
     | '/invoices'
-    | '/ops-v2'
     | '/packages'
     | '/rates'
     | '/reports'
@@ -658,7 +648,6 @@ export interface FileRouteTypes {
     | '/deliveries'
     | '/eta-board'
     | '/invoices'
-    | '/ops-v2'
     | '/packages'
     | '/rates'
     | '/reports'
@@ -720,7 +709,6 @@ export interface FileRouteTypes {
     | '/_authenticated/deliveries'
     | '/_authenticated/eta-board'
     | '/_authenticated/invoices'
-    | '/_authenticated/ops-v2'
     | '/_authenticated/packages'
     | '/_authenticated/rates'
     | '/_authenticated/reports'
@@ -1009,13 +997,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInvoicesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
-    '/_authenticated/ops-v2': {
-      id: '/_authenticated/ops-v2'
-      path: '/ops-v2'
-      fullPath: '/ops-v2'
-      preLoaderRoute: typeof AuthenticatedOpsV2RouteImport
-      parentRoute: typeof AuthenticatedRoute
-    }
     '/_authenticated/packages': {
       id: '/_authenticated/packages'
       path: '/packages'
@@ -1223,7 +1204,6 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDeliveriesRoute: typeof AuthenticatedDeliveriesRoute
   AuthenticatedEtaBoardRoute: typeof AuthenticatedEtaBoardRoute
   AuthenticatedInvoicesRoute: typeof AuthenticatedInvoicesRoute
-  AuthenticatedOpsV2Route: typeof AuthenticatedOpsV2Route
   AuthenticatedPackagesRoute: typeof AuthenticatedPackagesRoute
   AuthenticatedRatesRoute: typeof AuthenticatedRatesRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
@@ -1250,7 +1230,6 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDeliveriesRoute: AuthenticatedDeliveriesRoute,
   AuthenticatedEtaBoardRoute: AuthenticatedEtaBoardRoute,
   AuthenticatedInvoicesRoute: AuthenticatedInvoicesRoute,
-  AuthenticatedOpsV2Route: AuthenticatedOpsV2Route,
   AuthenticatedPackagesRoute: AuthenticatedPackagesRoute,
   AuthenticatedRatesRoute: AuthenticatedRatesRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,

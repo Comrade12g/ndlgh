@@ -1,4 +1,9 @@
 # Current work
+## Dec 14 requests
+- [x] Remove the cockpit; dashboard is the staff home.
+- [x] Bulk container invoices and packing list downloads.
+- [ ] Broader clean, minimalist restyle of staff screens (scope to confirm).
+
 ## Approved duplicate-cargo cleanup
 - [ ] Remove the four confirmed December 10 ND0068 duplicates only.
 - [ ] Enforce normalized supplier tracking uniqueness across every write path without changing other historical cargo.

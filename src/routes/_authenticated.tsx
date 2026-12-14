@@ -110,7 +110,7 @@ const MONEY = ["admin", "accountant", "sales", "sales_accountant"];
 
 // Four workspaces, ordered the way cargo and money flow through NDL.
 const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
-  { title: "", items: [{ to: "/ops-v2", label: "Operations cockpit", icon: Radar, roles: ALL }] },
+  { title: "", items: [{ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ALL }] },
   {
     title: "Warehouse",
     items: [
@@ -156,7 +156,6 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
       { to: "/admin/gallery", label: "Gallery", icon: Settings, roles: ["admin"] },
       { to: "/admin/guides", label: "Guides CMS", icon: FileText, roles: ["admin"] },
       { to: "/admin/audit", label: "Invite log", icon: Settings, roles: ["admin"] },
-      { to: "/dashboard", label: "Classic dashboard", icon: LayoutDashboard, roles: ALL },
     ],
   },
 ];
@@ -211,7 +210,7 @@ function StaffLayout() {
   const SidebarBody = ({ onNavigate }: { onNavigate?: () => void }) => (
     <>
       <div className="border-b border-sidebar-border p-5">
-        <Link to="/ops-v2" className="flex items-center gap-3" onClick={onNavigate}>
+        <Link to="/dashboard" className="flex items-center gap-3" onClick={onNavigate}>
           <div className="rounded-lg bg-white p-1.5">
             <img src={logoAsset.url} alt="NDL" className="h-7 w-7" />
           </div>
