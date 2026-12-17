@@ -11,7 +11,7 @@ import { StatusBadge, statusTone } from "@/components/ops/PageHeader";
 import { LogOut, Package, MapPin, Copy, Receipt, Radar, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { CustomerTrackingCard, type CustomerShipment } from "@/components/tracking/CustomerTrackingCard";
-import { customerMark, buildSupplierText } from "@/lib/warehouse-mark";
+import { warehouseMark, isAirWarehouse, buildSupplierText } from "@/lib/warehouse-mark";
 import { ContainerBookings } from "@/components/portal/ContainerBookings";
 import { PortalVoyages } from "@/components/portal/PortalVoyages";
 import { downloadStoredInvoice } from "@/lib/invoice-download";
@@ -238,7 +238,7 @@ function PortalPage() {
             mark exactly as written below.
           </p>
           {[false, true].map((airGroup) => {
-            const list = (warehouses ?? []).filter((w) => w.code !== "GH" && (w.code === "WP") === airGroup);
+            const list = (warehouses ?? []).filter((w) => w.code !== "GH" && isAirWarehouse(w.code) === airGroup);
             if (!list.length) return null;
             return (
           <div key={String(airGroup)}>
@@ -253,9 +253,7 @@ function PortalPage() {
           )}
           <div className="grid gap-4 md:grid-cols-2">
             {list.map((w) => {
-                const isAir = w.code === "WP";
-                const baseMark = customerMark(w.mark_prefix, profile?.shipping_mark ?? null);
-                const mark = isAir && baseMark ? `【WPL-${baseMark}】` : baseMark;
+                const mark = warehouseMark(w, profile?.shipping_mark ?? null, profile?.full_name);
                 const hasDetails = Boolean(w.mark_prefix && (w.address || w.address_local));
                 if (!hasDetails) {
                   return (
@@ -294,7 +292,7 @@ function PortalPage() {
                         <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
                           入库唛头 / Mark
                         </div>
-                        <div className="font-mono text-lg font-extrabold text-brand-navy">
+                        <div className={`whitespace-pre-line font-mono font-extrabold text-brand-navy ${mark.includes("\n") ? "text-sm" : "text-lg"}`}>
                           {mark}
                         </div>
                       </div>

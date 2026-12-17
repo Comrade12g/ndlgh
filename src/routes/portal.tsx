@@ -9,7 +9,7 @@ import { StatusBadge, statusTone } from "@/components/ops/PageHeader";
 import { PortalVoyages } from "@/components/portal/PortalVoyages";
 import { ContainerBookings } from "@/components/portal/ContainerBookings";
 import { CustomerTrackingCard, type CustomerShipment } from "@/components/tracking/CustomerTrackingCard";
-import { customerMark, buildSupplierText } from "@/lib/warehouse-mark";
+import { warehouseMark, isAirWarehouse, buildSupplierText } from "@/lib/warehouse-mark";
 import { downloadStoredInvoice } from "@/lib/invoice-download";
 import { printReceipt } from "@/lib/print-receipt";
 import { stageOf, countByStage, outstandingUsd, STAGE_LABEL, STAGE_ORDER } from "@/lib/cargo-pipeline";
@@ -222,7 +222,7 @@ function Addresses({ mark, name }: { mark: string | null; name: string | null })
         .order("sort_order").order("code")).data ?? [],
   });
   const [mode, setMode] = useState<"sea" | "air">("sea");
-  const list = (warehouses ?? []).filter((w) => w.code !== "GH" && (w.code === "WP") === (mode === "air"));
+  const list = (warehouses ?? []).filter((w) => w.code !== "GH" && isAirWarehouse(w.code) === (mode === "air"));
   return (
     <div className="space-y-4">
       <div className="inline-flex rounded-lg border bg-card p-1">
@@ -235,8 +235,7 @@ function Addresses({ mark, name }: { mark: string | null; name: string | null })
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((w) => {
-          const base = customerMark(w.mark_prefix, mark);
-          const m = w.code === "WP" && base ? `【WPL-${base}】` : base;
+          const m = warehouseMark(w, mark, name);
           const ready = Boolean(w.mark_prefix && (w.address || w.address_local));
           return (
             <Card key={w.code} className="p-5">
@@ -249,7 +248,7 @@ function Addresses({ mark, name }: { mark: string | null; name: string | null })
               </div>
               {!ready ? <p className="text-sm text-muted-foreground">Not available</p> : (
                 <>
-                  {m && <div className="mb-3 rounded-lg border border-dashed border-brand-orange/40 bg-brand-orange/5 p-3 font-mono text-lg font-extrabold text-brand-navy">{m}</div>}
+                  {m && <div className={`mb-3 rounded-lg border border-dashed border-brand-orange/40 bg-brand-orange/5 p-3 font-mono font-extrabold text-brand-navy whitespace-pre-line ${m.includes("\n") ? "text-sm" : "text-lg"}`}>{m}</div>}
                   <div className="space-y-1 text-sm text-muted-foreground">
                     {w.address_local && <div className="whitespace-pre-line text-foreground">{w.address_local}</div>}
                     {w.address && <div className="whitespace-pre-line">{w.address}</div>}

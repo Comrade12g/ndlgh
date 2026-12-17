@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge, statusTone } from "@/components/ops/PageHeader";
 import { PendingNotifications, eventLabel } from "@/components/ops/PendingNotifications";
-import { buildSupplierText, customerMark, airMark } from "@/lib/warehouse-mark";
+import { buildSupplierText, warehouseMark, isAirWarehouse } from "@/lib/warehouse-mark";
 import { notifyCustomer } from "@/lib/notifications";
 import { copyToClipboard } from "@/lib/whatsapp";
 import { toast } from "sonner";
@@ -290,9 +290,9 @@ export function CustomerServiceCard({ c, onBack }: { c: CsCustomer; onBack: () =
         <Card className="p-4">
           <SectionTitle icon={MapPin} title="Warehouse address for supplier" />
           <div className="space-y-3">
-            {[...(data?.warehouses ?? []).filter((w) => w.code !== "WP"), ...(data?.warehouses ?? []).filter((w) => w.code === "WP")].map((w) => (
+            {[...(data?.warehouses ?? []).filter((w) => !isAirWarehouse(w.code)), ...(data?.warehouses ?? []).filter((w) => isAirWarehouse(w.code))].map((w, i, all) => (
               <div key={w.code}>
-              {w.code === "WP" && (
+              {isAirWarehouse(w.code) && !isAirWarehouse(all[i - 1]?.code) && (
                 <div className="my-4 flex items-center gap-3">
                   <div className="h-px flex-1 bg-border" />
                   <span className="text-xs font-bold uppercase tracking-widest text-brand-orange">✈ Air cargo</span>
@@ -301,15 +301,15 @@ export function CustomerServiceCard({ c, onBack }: { c: CsCustomer; onBack: () =
               )}
               <div className="rounded-lg border border-dashed border-brand-orange/40 bg-brand-orange/5 p-3">
                 <div className="font-semibold text-brand-navy">{w.name}</div>
-                <div className="font-mono text-sm font-bold text-brand-orange">
-                  {w.code === "WP" ? airMark(c.shipping_mark) : customerMark(w.mark_prefix, c.shipping_mark)}
+                <div className="whitespace-pre-line font-mono text-sm font-bold text-brand-orange">
+                  {warehouseMark(w, c.shipping_mark, c.full_name)}
                 </div>
                 <div className="mt-2 flex gap-2">
                   <Button
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                      copy(w.code === "WP" ? airMark(c.shipping_mark) : (customerMark(w.mark_prefix, c.shipping_mark) ?? ""))
+                      copy(warehouseMark(w, c.shipping_mark, c.full_name) ?? "")
                     }
                   >
                     <Copy className="mr-1 h-4 w-4" /> Copy mark
