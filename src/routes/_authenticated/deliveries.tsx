@@ -539,6 +539,7 @@ function DeliveryDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
       driver_id?: string | null;
       pod_signed_by?: string | null;
     }) => {
+      if (!delivery) throw new Error("Delivery details are still loading");
       const { error } = await supabase.from("deliveries").update(patch).eq("id", id);
       if (error) throw error;
 
@@ -546,7 +547,22 @@ function DeliveryDetailDialog({ id, onChanged }: { id: string; onChanged: () => 
       if (patch.status && linkedPackages?.length) {
         const packageIds = linkedPackages.map((p) => p.id);
         if (patch.status === "delivered") {
-          await supabase.from("packages").update({ status: "delivered" }).in("id", packageIds);
+          const { error: packageError } = await supabase
+            .from("packages")
+            .update({ status: "delivered" })
+            .in("id", packageIds);
+          if (packageError) {
+            const { error: rollbackError } = await supabase
+              .from("deliveries")
+              .update({ status: delivery.status, delivered_at: delivery.delivered_at })
+              .eq("id", id);
+            if (rollbackError) {
+              throw new Error(
+                `${getErrorMessage(packageError)} The delivery status could not be restored; refresh and check it before retrying.`,
+              );
+            }
+            throw packageError;
+          }
         } else if (patch.status === "cancelled" || patch.status === "failed") {
           await supabase.from("packages").update({ status: "arrived_gh" }).in("id", packageIds);
         } else if (patch.status === "out_for_delivery") {
