@@ -53,7 +53,7 @@ export function CustomerServiceCard({ c, onBack }: { c: CsCustomer; onBack: () =
           .limit(15),
         supabase
           .from("warehouses")
-          .select("code, name, name_local, city, country, mark_prefix, address, address_local, receiving_hours, phones, sort_order")
+          .select("code, name, name_local, city, country, mark_prefix, address, address_local, receiving_hours, phones, notes, sort_order")
           .order("sort_order"),
       ]);
       const pkgs = p.data ?? [];
@@ -304,6 +304,9 @@ export function CustomerServiceCard({ c, onBack }: { c: CsCustomer; onBack: () =
                 <div className="whitespace-pre-line font-mono text-sm font-bold text-brand-orange">
                   {warehouseMark(w, c.shipping_mark, c.full_name)}
                 </div>
+                {w.notes && (
+                  <div className="mt-2 rounded-md bg-muted p-2 text-xs text-muted-foreground">{w.notes}</div>
+                )}
                 <div className="mt-2 flex gap-2">
                   <Button
                     size="sm"
