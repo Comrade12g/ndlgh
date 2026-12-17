@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { airRatePerKg, isAirWarehouse } from "@/lib/air-rates";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -304,8 +305,9 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
   const [consolidate, setConsolidate] = useState(false);
   const [rate, setRate] = useState("");
   const [airCategory, setAirCategory] = useState<"normal" | "special">("normal");
-  const isAir = form.warehouse_code === "WP";
-  const airRate = airCategory === "special" ? 25 : 20;
+  const isAir = isAirWarehouse(form.warehouse_code);
+  const isExpress = form.warehouse_code === "BCL";
+  const airRate = airRatePerKg(form.warehouse_code, airCategory);
   const trackingText = form.external_tracking
     .split(/[\n,;]+/)
     .map((s) => s.trim())
@@ -372,7 +374,7 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
         const first = (res.customer.full_name ?? "there").split(" ")[0];
         const mark = form.shipping_mark.trim().toUpperCase();
         const msg = isAir
-          ? `Hello ${first}, your air cargo parcel has arrived at NDL Accra! Weight: ${form.weight_kg} kg (${airCategory === "special" ? "Special" : "Normal"} goods). Total: $${(airRate * form.weight_kg).toFixed(2)}. Mark: ${mark}. Tracking: ${trackingText || res.package.tracking_code}. Reply on WhatsApp to arrange collection or delivery.\n\n— NDL (Next Day Logistics)\nPortal: https://www.ndlgh.com/portal\nWhatsApp: 0500229352`
+          ? `Hello ${first}, your ${isExpress ? "express air" : "air cargo"} parcel has arrived at NDL Accra! Weight: ${form.weight_kg} kg (${airCategory === "special" ? "Special" : "Normal"} goods). Total: $${(airRate * form.weight_kg).toFixed(2)}. Mark: ${mark}. Tracking: ${trackingText || res.package.tracking_code}. Reply on WhatsApp to arrange collection or delivery.\n\n— NDL (Next Day Logistics)\nPortal: https://www.ndlgh.com/portal\nWhatsApp: 0500229352`
           : waTemplates.packageReceived(
           res.customer.full_name ?? "there",
           trackingText || res.package.tracking_code,
@@ -525,8 +527,8 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="normal">Normal goods — $20/kg</SelectItem>
-                  <SelectItem value="special">Special goods — $25/kg</SelectItem>
+                  <SelectItem value="normal">Normal goods — ${airRatePerKg(form.warehouse_code, "normal")}/kg</SelectItem>
+                  <SelectItem value="special">Special goods — ${airRatePerKg(form.warehouse_code, "special")}/kg</SelectItem>
                 </SelectContent>
               </Select>
               <span className="text-[11px] text-muted-foreground">
