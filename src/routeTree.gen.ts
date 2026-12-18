@@ -19,6 +19,7 @@ import { Route as BookContainerRouteImport } from './routes/book-container'
 import { Route as BuyFromChinaRouteImport } from './routes/buy-from-china'
 import { Route as ChangePasswordRouteImport } from './routes/change-password'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as DeckRouteImport } from './routes/deck'
 import { Route as FclRouteImport } from './routes/fcl'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as ImpactRouteImport } from './routes/impact'
@@ -116,6 +117,11 @@ const ChangePasswordRoute = ChangePasswordRouteImport.update({
 const ContactRoute = ContactRouteImport.update({
   id: '/contact',
   path: '/contact',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DeckRoute = DeckRouteImport.update({
+  id: '/deck',
+  path: '/deck',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FclRoute = FclRouteImport.update({
@@ -383,6 +389,7 @@ export interface FileRoutesByFullPath {
   '/buy-from-china': typeof BuyFromChinaRoute
   '/change-password': typeof ChangePasswordRoute
   '/contact': typeof ContactRoute
+  '/deck': typeof DeckRoute
   '/fcl': typeof FclRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/impact': typeof ImpactRoute
@@ -443,6 +450,7 @@ export interface FileRoutesByTo {
   '/buy-from-china': typeof BuyFromChinaRoute
   '/change-password': typeof ChangePasswordRoute
   '/contact': typeof ContactRoute
+  '/deck': typeof DeckRoute
   '/fcl': typeof FclRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/impact': typeof ImpactRoute
@@ -505,6 +513,7 @@ export interface FileRoutesById {
   '/buy-from-china': typeof BuyFromChinaRoute
   '/change-password': typeof ChangePasswordRoute
   '/contact': typeof ContactRoute
+  '/deck': typeof DeckRoute
   '/fcl': typeof FclRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/impact': typeof ImpactRoute
@@ -567,6 +576,7 @@ export interface FileRouteTypes {
     | '/buy-from-china'
     | '/change-password'
     | '/contact'
+    | '/deck'
     | '/fcl'
     | '/forgot-password'
     | '/impact'
@@ -627,6 +637,7 @@ export interface FileRouteTypes {
     | '/buy-from-china'
     | '/change-password'
     | '/contact'
+    | '/deck'
     | '/fcl'
     | '/forgot-password'
     | '/impact'
@@ -688,6 +699,7 @@ export interface FileRouteTypes {
     | '/buy-from-china'
     | '/change-password'
     | '/contact'
+    | '/deck'
     | '/fcl'
     | '/forgot-password'
     | '/impact'
@@ -750,6 +762,7 @@ export interface RootRouteChildren {
   BuyFromChinaRoute: typeof BuyFromChinaRoute
   ChangePasswordRoute: typeof ChangePasswordRoute
   ContactRoute: typeof ContactRoute
+  DeckRoute: typeof DeckRoute
   FclRoute: typeof FclRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ImpactRoute: typeof ImpactRoute
@@ -848,6 +861,13 @@ declare module '@tanstack/react-router' {
       path: '/contact'
       fullPath: '/contact'
       preLoaderRoute: typeof ContactRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/deck': {
+      id: '/deck'
+      path: '/deck'
+      fullPath: '/deck'
+      preLoaderRoute: typeof DeckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/fcl': {
@@ -1263,6 +1283,7 @@ const rootRouteChildren: RootRouteChildren = {
   BuyFromChinaRoute: BuyFromChinaRoute,
   ChangePasswordRoute: ChangePasswordRoute,
   ContactRoute: ContactRoute,
+  DeckRoute: DeckRoute,
   FclRoute: FclRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   ImpactRoute: ImpactRoute,

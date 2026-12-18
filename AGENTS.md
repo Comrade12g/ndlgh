@@ -27,3 +27,4 @@
 - First-shipment outreach shares one audience/export panel between Admin Messages and Customer Service; only admins broadcast SMS, and the authorized private role-roster lookup excludes non-customer accounts while cargo/contact reads remain under caller RLS.
 - New portal is /portal (classic kept at /portal-classic, /portal-v2 redirects); the ops cockpit /dashboard and /v2-loading write live data with the same RLS as classic screens, which stay as fallback. Shared stage logic is in src/lib/cargo-pipeline.ts.
 - Container departure skips unmatched/other-container cargo when preparing drafts instead of blocking status changes; customs manifest CSV lives in src/lib/customs-manifest.ts and flags unmatched parcels.
+- The pitch deck at /deck is a registry of 1920x1080 slide components in src/components/deck/slides.tsx styled by the --slide-* tokens in src/styles.css; unconfirmed figures stay as visible [CONFIRM] markers so investors never see invented numbers.
