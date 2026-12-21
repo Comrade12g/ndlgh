@@ -620,6 +620,34 @@ export type Database = {
         }
         Relationships: []
       }
+      goods_names: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name_en: string
+          name_zh: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name_en: string
+          name_zh: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name_en?: string
+          name_zh?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       guest_container_bookings: {
         Row: {
           cargo_ready_date: string | null

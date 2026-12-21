@@ -32,6 +32,9 @@ import { getErrorMessage } from "@/lib/errors";
 import { ensureContactShadow } from "@/lib/ensureContactShadow";
 import { sanitizePostgrestTerm } from "@/lib/utils";
 import { notifyCustomer } from "@/lib/notifications";
+import { addPackagePhotos } from "@/lib/package-photos";
+import { suggestGoodsNames } from "@/lib/stock";
+import { useGoodsNames } from "@/lib/stock-data";
 
 export const Route = createFileRoute("/_authenticated/packages")({
   head: () => ({ meta: [{"title": "Cargo packages | NDL Ops"}, {"name": "description", "content": "Manage NDL cargo intake and supplier tracking."}, {"property": "og:title", "content": "Cargo packages | NDL Ops"}, {"property": "og:description", "content": "Manage NDL cargo intake and supplier tracking."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
@@ -305,6 +308,9 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
   const [consolidate, setConsolidate] = useState(false);
   const [rate, setRate] = useState("");
   const [airCategory, setAirCategory] = useState<"normal" | "special">("normal");
+  const [photos, setPhotos] = useState<File[]>([]);
+  const goodsNames = useGoodsNames();
+  const nameHints = suggestGoodsNames(form.description, goodsNames.data ?? []);
   const isAir = isAirWarehouse(form.warehouse_code);
   const isExpress = form.warehouse_code === "BCL";
   const airRate = airRatePerKg(form.warehouse_code, airCategory);
@@ -361,9 +367,19 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
         .select("id, tracking_code")
         .single();
       if (error) throw error;
-      return { matched: !!customer_id, customer, package: inserted, warehouse: form.warehouse_code };
+      // The parcel is already saved; a failed photo must not lose it.
+      let photoError: string | null = null;
+      if (photos.length > 0) {
+        try {
+          await addPackagePhotos(inserted.id, [], photos);
+        } catch (e) {
+          photoError = getErrorMessage(e);
+        }
+      }
+      return { matched: !!customer_id, customer, package: inserted, warehouse: form.warehouse_code, photoError };
     },
     onSuccess: async (res) => {
+      if (res.photoError) toast.error(`Parcel saved, but the photo was not: ${res.photoError}. Add it from Stock statistics.`);
       toast.success(
         res.matched
           ? "Package intaken, invoice line created, and matched to customer"
@@ -485,6 +501,34 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
+          {nameHints.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-muted-foreground">English name:</span>
+              {nameHints.map((h) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  className="rounded-full border border-brand-sky/40 bg-brand-sky/5 px-2 py-0.5 font-medium text-brand-navy hover:bg-brand-sky/15"
+                  onClick={() => setForm({ ...form, description: h.name_en })}
+                >
+                  {h.name_en} <span lang="zh" className="text-muted-foreground">{h.name_zh}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="intake-photos">Goods photo (optional)</Label>
+          <input
+            id="intake-photos"
+            type="file"
+            accept="image/*"
+            multiple
+            className="block text-sm file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-3 file:py-1.5 file:text-sm file:font-medium"
+            onChange={(e) => setPhotos([...(e.target.files ?? [])].slice(0, 4))}
+          />
+          {photos.length > 0 && <span className="text-[11px] text-muted-foreground">{photos.length} photo(s) will be saved with this parcel.</span>}
         </div>
 
         <div className="grid grid-cols-3 gap-3">

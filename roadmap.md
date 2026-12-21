@@ -23,4 +23,5 @@
 
 ## Speed Cargo parity (requested 2026-12-21)
 - [x] Staff dashboard: loading and ETA calendars, warehouse intake totals, monthly container chart.
-- [ ] Owner to choose next: Chinese–English goods name dictionary, LCL order list by customer, stock statistics with exports, goods photos at receiving.
+
+- [x] LCL order list, stock statistics with export, goods photos at receiving, Chinese–English goods name list.

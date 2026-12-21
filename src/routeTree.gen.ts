@@ -40,13 +40,16 @@ import { Route as AuthenticatedCounterRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedDeliveriesRouteImport } from './routes/_authenticated/deliveries'
 import { Route as AuthenticatedEtaBoardRouteImport } from './routes/_authenticated/eta-board'
+import { Route as AuthenticatedGoodsNamesRouteImport } from './routes/_authenticated/goods-names'
 import { Route as AuthenticatedInvoicesRouteImport } from './routes/_authenticated/invoices'
+import { Route as AuthenticatedLclOrdersRouteImport } from './routes/_authenticated/lcl-orders'
 import { Route as AuthenticatedPackagesRouteImport } from './routes/_authenticated/packages'
 import { Route as AuthenticatedRatesRouteImport } from './routes/_authenticated/rates'
 import { Route as AuthenticatedReportsRouteImport } from './routes/_authenticated/reports'
 import { Route as AuthenticatedSalesCommissionRouteImport } from './routes/_authenticated/sales-commission'
 import { Route as AuthenticatedServiceRequestsRouteImport } from './routes/_authenticated/service-requests'
 import { Route as AuthenticatedShipmentsRouteImport } from './routes/_authenticated/shipments'
+import { Route as AuthenticatedStockRouteImport } from './routes/_authenticated/stock'
 import { Route as AuthenticatedSupportRouteImport } from './routes/_authenticated/support'
 import { Route as AuthenticatedV2LoadingRouteImport } from './routes/_authenticated/v2-loading'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
@@ -224,9 +227,19 @@ const AuthenticatedEtaBoardRoute = AuthenticatedEtaBoardRouteImport.update({
   path: '/eta-board',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedGoodsNamesRoute = AuthenticatedGoodsNamesRouteImport.update({
+  id: '/goods-names',
+  path: '/goods-names',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const AuthenticatedInvoicesRoute = AuthenticatedInvoicesRouteImport.update({
   id: '/invoices',
   path: '/invoices',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedLclOrdersRoute = AuthenticatedLclOrdersRouteImport.update({
+  id: '/lcl-orders',
+  path: '/lcl-orders',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedPackagesRoute = AuthenticatedPackagesRouteImport.update({
@@ -259,6 +272,11 @@ const AuthenticatedServiceRequestsRoute =
 const AuthenticatedShipmentsRoute = AuthenticatedShipmentsRouteImport.update({
   id: '/shipments',
   path: '/shipments',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedStockRoute = AuthenticatedStockRouteImport.update({
+  id: '/stock',
+  path: '/stock',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedSupportRoute = AuthenticatedSupportRouteImport.update({
@@ -410,13 +428,16 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/deliveries': typeof AuthenticatedDeliveriesRoute
   '/eta-board': typeof AuthenticatedEtaBoardRoute
+  '/goods-names': typeof AuthenticatedGoodsNamesRoute
   '/invoices': typeof AuthenticatedInvoicesRoute
+  '/lcl-orders': typeof AuthenticatedLclOrdersRoute
   '/packages': typeof AuthenticatedPackagesRoute
   '/rates': typeof AuthenticatedRatesRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/sales-commission': typeof AuthenticatedSalesCommissionRoute
   '/service-requests': typeof AuthenticatedServiceRequestsRoute
   '/shipments': typeof AuthenticatedShipmentsRoute
+  '/stock': typeof AuthenticatedStockRoute
   '/support': typeof AuthenticatedSupportRoute
   '/v2-loading': typeof AuthenticatedV2LoadingRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -471,13 +492,16 @@ export interface FileRoutesByTo {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/deliveries': typeof AuthenticatedDeliveriesRoute
   '/eta-board': typeof AuthenticatedEtaBoardRoute
+  '/goods-names': typeof AuthenticatedGoodsNamesRoute
   '/invoices': typeof AuthenticatedInvoicesRoute
+  '/lcl-orders': typeof AuthenticatedLclOrdersRoute
   '/packages': typeof AuthenticatedPackagesRoute
   '/rates': typeof AuthenticatedRatesRoute
   '/reports': typeof AuthenticatedReportsRoute
   '/sales-commission': typeof AuthenticatedSalesCommissionRoute
   '/service-requests': typeof AuthenticatedServiceRequestsRoute
   '/shipments': typeof AuthenticatedShipmentsRoute
+  '/stock': typeof AuthenticatedStockRoute
   '/support': typeof AuthenticatedSupportRoute
   '/v2-loading': typeof AuthenticatedV2LoadingRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -534,13 +558,16 @@ export interface FileRoutesById {
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/deliveries': typeof AuthenticatedDeliveriesRoute
   '/_authenticated/eta-board': typeof AuthenticatedEtaBoardRoute
+  '/_authenticated/goods-names': typeof AuthenticatedGoodsNamesRoute
   '/_authenticated/invoices': typeof AuthenticatedInvoicesRoute
+  '/_authenticated/lcl-orders': typeof AuthenticatedLclOrdersRoute
   '/_authenticated/packages': typeof AuthenticatedPackagesRoute
   '/_authenticated/rates': typeof AuthenticatedRatesRoute
   '/_authenticated/reports': typeof AuthenticatedReportsRoute
   '/_authenticated/sales-commission': typeof AuthenticatedSalesCommissionRoute
   '/_authenticated/service-requests': typeof AuthenticatedServiceRequestsRoute
   '/_authenticated/shipments': typeof AuthenticatedShipmentsRoute
+  '/_authenticated/stock': typeof AuthenticatedStockRoute
   '/_authenticated/support': typeof AuthenticatedSupportRoute
   '/_authenticated/v2-loading': typeof AuthenticatedV2LoadingRoute
   '/blog/$slug': typeof BlogSlugRoute
@@ -597,13 +624,16 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/deliveries'
     | '/eta-board'
+    | '/goods-names'
     | '/invoices'
+    | '/lcl-orders'
     | '/packages'
     | '/rates'
     | '/reports'
     | '/sales-commission'
     | '/service-requests'
     | '/shipments'
+    | '/stock'
     | '/support'
     | '/v2-loading'
     | '/blog/$slug'
@@ -658,13 +688,16 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/deliveries'
     | '/eta-board'
+    | '/goods-names'
     | '/invoices'
+    | '/lcl-orders'
     | '/packages'
     | '/rates'
     | '/reports'
     | '/sales-commission'
     | '/service-requests'
     | '/shipments'
+    | '/stock'
     | '/support'
     | '/v2-loading'
     | '/blog/$slug'
@@ -720,13 +753,16 @@ export interface FileRouteTypes {
     | '/_authenticated/dashboard'
     | '/_authenticated/deliveries'
     | '/_authenticated/eta-board'
+    | '/_authenticated/goods-names'
     | '/_authenticated/invoices'
+    | '/_authenticated/lcl-orders'
     | '/_authenticated/packages'
     | '/_authenticated/rates'
     | '/_authenticated/reports'
     | '/_authenticated/sales-commission'
     | '/_authenticated/service-requests'
     | '/_authenticated/shipments'
+    | '/_authenticated/stock'
     | '/_authenticated/support'
     | '/_authenticated/v2-loading'
     | '/blog/$slug'
@@ -1010,11 +1046,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedEtaBoardRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/goods-names': {
+      id: '/_authenticated/goods-names'
+      path: '/goods-names'
+      fullPath: '/goods-names'
+      preLoaderRoute: typeof AuthenticatedGoodsNamesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_authenticated/invoices': {
       id: '/_authenticated/invoices'
       path: '/invoices'
       fullPath: '/invoices'
       preLoaderRoute: typeof AuthenticatedInvoicesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/lcl-orders': {
+      id: '/_authenticated/lcl-orders'
+      path: '/lcl-orders'
+      fullPath: '/lcl-orders'
+      preLoaderRoute: typeof AuthenticatedLclOrdersRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/packages': {
@@ -1057,6 +1107,13 @@ declare module '@tanstack/react-router' {
       path: '/shipments'
       fullPath: '/shipments'
       preLoaderRoute: typeof AuthenticatedShipmentsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/stock': {
+      id: '/_authenticated/stock'
+      path: '/stock'
+      fullPath: '/stock'
+      preLoaderRoute: typeof AuthenticatedStockRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/support': {
@@ -1223,13 +1280,16 @@ interface AuthenticatedRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedDeliveriesRoute: typeof AuthenticatedDeliveriesRoute
   AuthenticatedEtaBoardRoute: typeof AuthenticatedEtaBoardRoute
+  AuthenticatedGoodsNamesRoute: typeof AuthenticatedGoodsNamesRoute
   AuthenticatedInvoicesRoute: typeof AuthenticatedInvoicesRoute
+  AuthenticatedLclOrdersRoute: typeof AuthenticatedLclOrdersRoute
   AuthenticatedPackagesRoute: typeof AuthenticatedPackagesRoute
   AuthenticatedRatesRoute: typeof AuthenticatedRatesRoute
   AuthenticatedReportsRoute: typeof AuthenticatedReportsRoute
   AuthenticatedSalesCommissionRoute: typeof AuthenticatedSalesCommissionRoute
   AuthenticatedServiceRequestsRoute: typeof AuthenticatedServiceRequestsRoute
   AuthenticatedShipmentsRoute: typeof AuthenticatedShipmentsRoute
+  AuthenticatedStockRoute: typeof AuthenticatedStockRoute
   AuthenticatedSupportRoute: typeof AuthenticatedSupportRoute
   AuthenticatedV2LoadingRoute: typeof AuthenticatedV2LoadingRoute
   AuthenticatedAdminAuditRoute: typeof AuthenticatedAdminAuditRoute
@@ -1249,13 +1309,16 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedDeliveriesRoute: AuthenticatedDeliveriesRoute,
   AuthenticatedEtaBoardRoute: AuthenticatedEtaBoardRoute,
+  AuthenticatedGoodsNamesRoute: AuthenticatedGoodsNamesRoute,
   AuthenticatedInvoicesRoute: AuthenticatedInvoicesRoute,
+  AuthenticatedLclOrdersRoute: AuthenticatedLclOrdersRoute,
   AuthenticatedPackagesRoute: AuthenticatedPackagesRoute,
   AuthenticatedRatesRoute: AuthenticatedRatesRoute,
   AuthenticatedReportsRoute: AuthenticatedReportsRoute,
   AuthenticatedSalesCommissionRoute: AuthenticatedSalesCommissionRoute,
   AuthenticatedServiceRequestsRoute: AuthenticatedServiceRequestsRoute,
   AuthenticatedShipmentsRoute: AuthenticatedShipmentsRoute,
+  AuthenticatedStockRoute: AuthenticatedStockRoute,
   AuthenticatedSupportRoute: AuthenticatedSupportRoute,
   AuthenticatedV2LoadingRoute: AuthenticatedV2LoadingRoute,
   AuthenticatedAdminAuditRoute: AuthenticatedAdminAuditRoute,

@@ -63,6 +63,9 @@ const ROUTE_ROLES: Array<{ prefix: string; roles: readonly string[] }> = [
   { prefix: "/invoices", roles: ["admin", "accountant", "sales", "sales_accountant"] },
   { prefix: "/rates", roles: ["admin", "accountant", "sales", "sales_accountant"] },
   { prefix: "/sales-commission", roles: ["admin", "sales", "sales_accountant"] },
+  { prefix: "/lcl-orders", roles: ["admin", "ops_warehouse", "customer_service", "accountant", "sales", "sales_accountant"] },
+  { prefix: "/stock", roles: ["admin", "ops_warehouse", "customer_service", "accountant", "sales", "sales_accountant"] },
+  { prefix: "/goods-names", roles: ["admin", "ops_warehouse", "customer_service"] },
   { prefix: "/reports", roles: ["admin", "accountant", "sales_accountant"] },
 ];
 
@@ -117,12 +120,15 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
       { to: "/v2-loading", label: "Container loading", icon: Package, roles: ["admin", "ops_warehouse"] },
       { to: "/arrivals", label: "Arrival list", icon: FileText, roles: OPS },
       { to: "/packages", label: "Cargo inventory", icon: Package, roles: OPS },
+      { to: "/stock", label: "Stock statistics", icon: BarChart3, roles: [...OPS, "accountant", "sales", "sales_accountant"] },
+      { to: "/goods-names", label: "Goods name list", icon: FileText, roles: OPS },
     ],
   },
   {
     title: "Freight",
     items: [
       { to: "/shipments", label: "Containers & voyages", icon: Ship, roles: ["admin", "ops_warehouse", "sales", "sales_accountant", "customer_service"] },
+      { to: "/lcl-orders", label: "LCL orders", icon: FileText, roles: [...OPS, "accountant", "sales", "sales_accountant"] },
       { to: "/containers", label: "FCL bookings", icon: Ship, roles: ALL },
       { to: "/eta-board", label: "ETA tracking", icon: Radar, roles: ["admin", "ops_warehouse", "customer_service", "sourcing_agent"] },
       { to: "/counter", label: "Release & gate pass", icon: Wallet, roles: ["admin", "customer_service", "accountant", "sales_accountant", "ops_warehouse"] },
