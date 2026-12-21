@@ -20,3 +20,7 @@
 - Visibly delivery activation: publish and configure the receiver in Visibly.
 - Historical ambiguous container invoices: owner must confirm original container assignments.
 - Confirm missing business details and Google review link.
+
+## Speed Cargo parity (requested 2026-12-21)
+- [x] Staff dashboard: loading and ETA calendars, warehouse intake totals, monthly container chart.
+- [ ] Owner to choose next: Chinese–English goods name dictionary, LCL order list by customer, stock statistics with exports, goods photos at receiving.

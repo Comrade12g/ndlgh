@@ -15,6 +15,7 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { cargoVolumeTotals } from "@/lib/cargo-math";
+import { OpsHomePanels } from "@/components/ops/OpsHomePanels";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [
@@ -212,6 +213,10 @@ function Dashboard() {
           Live status across the areas you have access to.
         </p>
       </div>
+
+      {has(["admin", "ops_warehouse", "sales", "sales_accountant", "customer_service"]) && (
+        <OpsHomePanels showIntake={canViewCargo} />
+      )}
 
       {canViewCargo && (
         <section className="mb-8" aria-labelledby="cargo-volume-heading">
