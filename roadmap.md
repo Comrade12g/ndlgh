@@ -25,3 +25,8 @@
 - [x] Staff dashboard: loading and ETA calendars, warehouse intake totals, monthly container chart.
 
 - [x] LCL order list, stock statistics with export, goods photos at receiving, Chinese–English goods name list.
+
+## HTG008 recovery (2026-12-23)
+- [x] Return the three confirmed ND0068 packages from cancelled SHP-E46DDB7F to CN warehouse availability; leave replacement SHP-791EE663 empty.
+- [x] Void only unpaid draft INV-001079, retaining its lines and all payment history.
+- [x] Verify cargo links, statuses, totals and customer exclusion of draft/void invoices.
