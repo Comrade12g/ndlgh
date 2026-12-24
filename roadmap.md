@@ -33,5 +33,5 @@
 
 ## Rate card (2026-12-24)
 - [x] Editable sea rate card by cargo category on the Rates screen; category picker at receiving; no automatic 0.1 CBM minimum; existing drafts and issued invoices untouched.
-- [ ] Website price: stays $230/CBM until the owner answers ($235 / $285 offered).
+- [x] Website price: owner confirmed it stays $230/CBM (2026-12-24).
 - [ ] Not yet tried signed in as staff (no staff sign-in available in checks).
