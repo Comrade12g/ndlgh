@@ -27,6 +27,7 @@ import { PageHeader, EmptyState } from "@/components/ops/PageHeader";
 import { Plus, Tags } from "lucide-react";
 import { toast } from "sonner";
 import { getErrorMessage } from "@/lib/errors";
+import { RateCardPanel } from "@/components/ops/RateCardPanel";
 
 export const Route = createFileRoute("/_authenticated/rates")({
   head: () => ({ meta: [{"title": "Freight rates | NDL Ops"}, {"name": "description", "content": "Manage NDL freight rate records and shipping modes."}, {"property": "og:title", "content": "Freight rates | NDL Ops"}, {"property": "og:description", "content": "Manage NDL freight rate records and shipping modes."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
@@ -86,7 +87,7 @@ function RatesPage() {
       <PageHeader
         eyebrow="Pricing"
         title="Rates"
-        description="Freight pricing by route, mode, and unit. These power invoice auto-fill so quotes stay consistent."
+        description="Your rate card for receiving cargo, and the route rates used for website quotes."
         actions={
           <Dialog
             open={open}
@@ -115,6 +116,9 @@ function RatesPage() {
         }
       />
 
+      <RateCardPanel />
+
+      <h2 className="mb-3 font-display text-lg font-bold text-brand-navy">Route rates for website quotes</h2>
       <Card className="overflow-hidden">
         {isLoading ? (
           <div className="p-8 text-center text-sm text-muted-foreground">Loading…</div>

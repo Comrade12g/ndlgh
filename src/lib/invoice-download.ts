@@ -15,7 +15,7 @@ export async function downloadStoredInvoice(id: string) {
     number: i.number, currency: i.currency, subtotal: Number(i.subtotal), tax: Number(i.tax), total: Number(i.total), amountPaid: Number(i.amount_paid), status: i.status, issueDate: i.issue_date, dueDate: i.due_date, notes: i.notes,
     voyage: i.shipments,
     customer: { fullName: i.profiles?.full_name ?? null, phone: i.profiles?.phone ?? null, shippingMark: i.profiles?.shipping_mark ?? null },
-    items: (lines.data ?? []).map((l) => ({ description: l.description, qty: Number(l.qty), unitPrice: Number(l.unit_price), amount: Number(l.amount), package: l.packages ? { trackingCode: l.packages.tracking_code, externalTracking: l.packages.external_tracking, description: l.packages.description, weightKg: l.packages.weight_kg, cbm: l.packages.cbm, pieces: l.packages.pieces, notes: l.packages.notes } : null })),
+    items: (lines.data ?? []).map((l) => ({ description: l.description, qty: Number(l.qty), unitPrice: Number(l.unit_price), amount: Number(l.amount), unit: l.unit, package: l.packages ? { trackingCode: l.packages.tracking_code, externalTracking: l.packages.external_tracking, description: l.packages.description, weightKg: l.packages.weight_kg, cbm: l.packages.cbm, pieces: l.packages.pieces, notes: l.packages.notes } : null })),
     payments: (payments.data ?? []).map((p) => ({ date: new Date(p.received_at).toLocaleDateString(), method: p.method, amount: Number(p.amount), reference: p.reference })),
   });
 }

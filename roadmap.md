@@ -30,3 +30,8 @@
 - [x] Return the three confirmed ND0068 packages from cancelled SHP-E46DDB7F to CN warehouse availability; leave replacement SHP-791EE663 empty.
 - [x] Void only unpaid draft INV-001079, retaining its lines and all payment history.
 - [x] Verify cargo links, statuses, totals and customer exclusion of draft/void invoices.
+
+## Rate card (2026-12-24)
+- [x] Editable sea rate card by cargo category on the Rates screen; category picker at receiving; no automatic 0.1 CBM minimum; existing drafts and issued invoices untouched.
+- [ ] Website price: stays $230/CBM until the owner answers ($235 / $285 offered).
+- [ ] Not yet tried signed in as staff (no staff sign-in available in checks).

@@ -13,7 +13,7 @@ export type InvoicePdfData = {
   number: string; currency: string; subtotal: number; tax: number; total: number;
   amountPaid: number; status: string; issueDate: string; dueDate: string | null; notes: string | null;
   customer: { fullName: string | null; phone: string | null; shippingMark: string | null };
-  items: { description: string; qty: number; unitPrice: number; amount: number; package?: InvoicePdfPackage | null }[];
+  items: { description: string; qty: number; unitPrice: number; amount: number; unit?: string | null; package?: InvoicePdfPackage | null }[];
   payments: { date: string; method: string; amount: number; reference: string | null }[];
 };
 
@@ -146,14 +146,18 @@ export function createInvoicePdf(data: InvoicePdfData, logoDataUrl?: string): js
     y = endTable() + 22;
   }
   // Accounting groups cargo lines by their stored rate; amounts are summed, never recalculated.
-  const groups = new Map<number, { qty: number; amount: number }>();
+  const groups = new Map<string, { rate: number; unit: string; qty: number; amount: number }>();
   for (const item of cargo) {
-    const g = groups.get(item.unitPrice) ?? { qty: 0, amount: 0 };
-    g.qty += item.qty; g.amount += item.amount; groups.set(item.unitPrice, g);
+    const unit = (item.unit ?? "CBM").toUpperCase();
+    const key = `${item.unitPrice}|${unit}`;
+    const g = groups.get(key) ?? { rate: item.unitPrice, unit, qty: 0, amount: 0 };
+    g.qty += item.qty; g.amount += item.amount; groups.set(key, g);
   }
+  const qtyText = (g: { unit: string; qty: number }) =>
+    g.unit === "UNIT" ? `${g.qty} PCS` : `${g.qty.toFixed(3)} ${g.unit === "TON" || g.unit === "KG" ? g.unit : "CBM"}`;
   const freightLabel = /air|flight/i.test(data.voyage?.vessel_or_flight ?? "") ? "AIR FREIGHT" : "OCEAN FREIGHT";
   const accounting = [
-    ...[...groups].map(([rate, g]) => [freightLabel, rate.toFixed(2), `${g.qty.toFixed(3)} CBM`, g.amount.toFixed(2)]),
+    ...[...groups.values()].map((g) => [freightLabel, g.rate.toFixed(2), qtyText(g), g.amount.toFixed(2)]),
     ...extras.map((item) => [customerCargoText(item.description).toUpperCase() || "CHARGE", item.unitPrice.toFixed(2), String(item.qty), item.amount.toFixed(2)]),
   ].map((row, index) => [String(index + 1), ...row, "USD"]);
   y = ensure(y, 70);

@@ -134,6 +134,13 @@
       "when": 1797873438492,
       "tag": "0018_goods_names_and_package_photos",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1798128928227,
+      "tag": "0019_editable_rate_card",
+      "breakpoints": true
     }
   ]
 }

@@ -1065,7 +1065,9 @@ export type Database = {
           photos_urls: string[]
           pieces: number
           purchase_order_id: string | null
+          rate_category: string | null
           rate_per_cbm: number | null
+          rate_unit: string | null
           received_at: string | null
           received_by: string | null
           shipping_mark: string | null
@@ -1100,7 +1102,9 @@ export type Database = {
           photos_urls?: string[]
           pieces?: number
           purchase_order_id?: string | null
+          rate_category?: string | null
           rate_per_cbm?: number | null
+          rate_unit?: string | null
           received_at?: string | null
           received_by?: string | null
           shipping_mark?: string | null
@@ -1128,7 +1132,9 @@ export type Database = {
           photos_urls?: string[]
           pieces?: number
           purchase_order_id?: string | null
+          rate_category?: string | null
           rate_per_cbm?: number | null
+          rate_unit?: string | null
           received_at?: string | null
           received_by?: string | null
           shipping_mark?: string | null
@@ -1375,6 +1381,49 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      rate_card: {
+        Row: {
+          active: boolean
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          price: number
+          section: string
+          sort_order: number
+          unit: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          price: number
+          section: string
+          sort_order?: number
+          unit?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          price?: number
+          section?: string
+          sort_order?: number
+          unit?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       rates: {
         Row: {

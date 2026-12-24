@@ -35,6 +35,8 @@ import { notifyCustomer } from "@/lib/notifications";
 import { addPackagePhotos } from "@/lib/package-photos";
 import { suggestGoodsNames } from "@/lib/stock";
 import { useGoodsNames } from "@/lib/stock-data";
+import { lineAmount, RATE_UNIT_LABEL, type RateUnit } from "@/lib/rate-card";
+import { useRateCard } from "@/lib/rate-card-data";
 
 export const Route = createFileRoute("/_authenticated/packages")({
   head: () => ({ meta: [{"title": "Cargo packages | NDL Ops"}, {"name": "description", "content": "Manage NDL cargo intake and supplier tracking."}, {"property": "og:title", "content": "Cargo packages | NDL Ops"}, {"property": "og:description", "content": "Manage NDL cargo intake and supplier tracking."}, {"property": "og:type", "content": "website"}, {"name": "twitter:card", "content": "summary"}] }),
@@ -307,6 +309,11 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
   });
   const [consolidate, setConsolidate] = useState(false);
   const [rate, setRate] = useState("");
+  const [rateUnit, setRateUnit] = useState<RateUnit>("CBM");
+  const [rateLineId, setRateLineId] = useState("");
+  const rateCard = useRateCard();
+  const rateLines = (rateCard.data ?? []).filter((l) => l.active);
+  const rateLine = rateLines.find((l) => l.id === rateLineId);
   const [airCategory, setAirCategory] = useState<"normal" | "special">("normal");
   const [photos, setPhotos] = useState<File[]>([]);
   const goodsNames = useGoodsNames();
@@ -331,7 +338,7 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
   const mut = useMutation({
     mutationFn: async () => {
       if (isAir && !(form.weight_kg > 0)) throw new Error("Enter the weight (kg) for this air parcel.");
-      if (!isAir && (rate === "" || Number(rate) <= 0)) throw new Error("Enter the rate (USD per CBM) for this item.");
+      if (!isAir && (rate === "" || Number(rate) <= 0)) throw new Error("Choose a cargo category or enter the rate for this item.");
       // Look up customer by shipping_mark
       let customer_id: string | null = null;
       let customer: { id: string; full_name: string | null; phone: string | null } | null = null;
@@ -359,6 +366,8 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
           cbm: form.cbm || 0,
           rate_per_cbm: isAir || rate === "" ? null : Number(rate),
           air_category: isAir ? airCategory : null,
+          rate_unit: isAir ? null : rateUnit,
+          rate_category: isAir ? null : (rateLine?.name ?? null),
           external_tracking: trackingText || null,
           notes: [consolidate ? "Consolidated" : "", form.notes].filter(Boolean).join(" — ") || null,
           received_by: u.user?.id,
@@ -588,8 +597,33 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
           </div>
         ) : (
         <div className="grid grid-cols-2 gap-3 rounded-md border border-brand-orange/40 bg-brand-orange/5 p-3">
+          <div className="col-span-2 grid gap-2">
+            <Label>Cargo category</Label>
+            <Select
+              value={rateLineId}
+              onValueChange={(v) => {
+                const line = rateLines.find((l) => l.id === v);
+                setRateLineId(v);
+                if (line) {
+                  setRate(String(line.price));
+                  setRateUnit(line.unit);
+                }
+              }}
+            >
+              <SelectTrigger aria-label="Cargo category">
+                <SelectValue placeholder="Choose from the rate card…" />
+              </SelectTrigger>
+              <SelectContent className="max-h-72">
+                {rateLines.map((l) => (
+                  <SelectItem key={l.id} value={l.id}>
+                    {l.name} — ${l.price.toFixed(2)} / {RATE_UNIT_LABEL[l.unit]}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
           <div className="grid gap-2">
-            <Label>Rate (USD per CBM)</Label>
+            <Label>Rate (USD per {RATE_UNIT_LABEL[rateUnit]})</Label>
             <Input
               type="number"
               step="0.01"
@@ -599,13 +633,13 @@ function IntakePackageDialog({ onDone }: { onDone: () => void }) {
               placeholder="e.g. 275"
             />
             <span className="text-[11px] text-muted-foreground">
-              You decide the rate for every item. It is required before saving.
+              The category fills this in; you can still change it. No minimum volume is added.
             </span>
           </div>
           <div className="grid gap-1 content-center">
             <span className="text-xs text-muted-foreground">Invoice amount</span>
             <span className="font-mono text-xl font-bold text-brand-navy">
-              ${((Number(rate) || 0) * (form.cbm || 0)).toFixed(2)}
+              ${lineAmount(rateUnit, Number(rate) || 0, { cbm: form.cbm || 0, weightKg: form.weight_kg || 0, pieces: form.pieces || 0 }).toFixed(2)}
             </span>
           </div>
         </div>
