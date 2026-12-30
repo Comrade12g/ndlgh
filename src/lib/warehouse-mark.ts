@@ -41,6 +41,10 @@ export function airMark(shippingMark: string | null | undefined): string {
 
 /** Express air (BCL) details, exactly as the owner gave them. Only the entry code and name change. */
 export const EXPRESS_AIR_CODE = "BCL";
+/** Retired supplier address; keep its warehouse record for historical cargo. */
+export function isCurrentSupplierWarehouse(w: Pick<WarehouseForSupplier, "code" | "mark_prefix">): boolean {
+  return w.code !== "WP" && w.mark_prefix !== "WP";
+}
 const EXPRESS_RECIPIENT = "BCL 7013";
 const EXPRESS_GHANA_PHONE = "+233 50 022 9352";
 const EXPRESS_EMAIL = "cephas@sustainagh.com";

@@ -11,7 +11,7 @@ import { StatusBadge, statusTone } from "@/components/ops/PageHeader";
 import { LogOut, Package, MapPin, Copy, Receipt, Radar, Settings } from "lucide-react";
 import { toast } from "sonner";
 import { CustomerTrackingCard, type CustomerShipment } from "@/components/tracking/CustomerTrackingCard";
-import { warehouseMark, isAirWarehouse, buildSupplierText } from "@/lib/warehouse-mark";
+import { warehouseMark, isAirWarehouse, buildSupplierText, isCurrentSupplierWarehouse } from "@/lib/warehouse-mark";
 import { ContainerBookings } from "@/components/portal/ContainerBookings";
 import { PortalVoyages } from "@/components/portal/PortalVoyages";
 import { downloadStoredInvoice } from "@/lib/invoice-download";
@@ -238,7 +238,7 @@ function PortalPage() {
             mark exactly as written below.
           </p>
           {[false, true].map((airGroup) => {
-            const list = (warehouses ?? []).filter((w) => w.code !== "GH" && isAirWarehouse(w.code) === airGroup);
+            const list = (warehouses ?? []).filter((w) => isCurrentSupplierWarehouse(w) && w.code !== "GH" && isAirWarehouse(w.code) === airGroup);
             if (!list.length) return null;
             return (
           <div key={String(airGroup)}>

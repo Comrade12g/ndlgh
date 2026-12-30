@@ -9,7 +9,7 @@ import { StatusBadge, statusTone } from "@/components/ops/PageHeader";
 import { PortalVoyages } from "@/components/portal/PortalVoyages";
 import { ContainerBookings } from "@/components/portal/ContainerBookings";
 import { CustomerTrackingCard, type CustomerShipment } from "@/components/tracking/CustomerTrackingCard";
-import { warehouseMark, isAirWarehouse, buildSupplierText } from "@/lib/warehouse-mark";
+import { warehouseMark, isAirWarehouse, buildSupplierText, isCurrentSupplierWarehouse } from "@/lib/warehouse-mark";
 import { downloadStoredInvoice } from "@/lib/invoice-download";
 import { printReceipt } from "@/lib/print-receipt";
 import { stageOf, countByStage, outstandingUsd, STAGE_LABEL, STAGE_ORDER } from "@/lib/cargo-pipeline";
@@ -222,7 +222,7 @@ function Addresses({ mark, name }: { mark: string | null; name: string | null })
         .order("sort_order").order("code")).data ?? [],
   });
   const [mode, setMode] = useState<"sea" | "air">("sea");
-  const list = (warehouses ?? []).filter((w) => w.code !== "GH" && isAirWarehouse(w.code) === (mode === "air"));
+  const list = (warehouses ?? []).filter((w) => isCurrentSupplierWarehouse(w) && w.code !== "GH" && isAirWarehouse(w.code) === (mode === "air"));
   return (
     <div className="space-y-4">
       <div className="inline-flex rounded-lg border bg-card p-1">

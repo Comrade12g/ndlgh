@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { StatusBadge, statusTone } from "@/components/ops/PageHeader";
 import { PendingNotifications, eventLabel } from "@/components/ops/PendingNotifications";
-import { buildSupplierText, warehouseMark, isAirWarehouse } from "@/lib/warehouse-mark";
+import { buildSupplierText, warehouseMark, isAirWarehouse, isCurrentSupplierWarehouse } from "@/lib/warehouse-mark";
 import { notifyCustomer } from "@/lib/notifications";
 import { copyToClipboard } from "@/lib/whatsapp";
 import { toast } from "sonner";
@@ -78,7 +78,7 @@ export function CustomerServiceCard({ c, onBack }: { c: CsCustomer; onBack: () =
         invoices: i.data ?? [],
         deliveries: d.data ?? [],
         history: n.data ?? [],
-        warehouses: (w.data ?? []).filter((x) => x.code !== "GH" && x.mark_prefix && (x.address || x.address_local)),
+        warehouses: (w.data ?? []).filter((x) => isCurrentSupplierWarehouse(x) && x.code !== "GH" && x.mark_prefix && (x.address || x.address_local)),
         shipments,
       };
     },

@@ -42,15 +42,15 @@ export const WAREHOUSE_HUBS: Hub[] = [
     phones: "伊妙 18857959183 / 小陈 15557941791",
   },
   {
-    code: "WP",
-    name: "NDL Air Cargo — Guangzhou",
-    nameLocal: "迦南地国际采购中心",
-    city: "Air · Guangzhou",
-    markPrefix: "WP",
-    addressLocal: "广东省广州市越秀区广园西路94号迦南地国际采购中心1楼1037铺",
+    code: "BCL",
+    name: "NDL Express Air — Guangzhou",
+    nameLocal: "BCL 7013",
+    city: "Express Air · Guangzhou",
+    markPrefix: "BCL",
+    addressLocal: "广州省广州市花都区花东镇凤岗村五队六巷3号本杰明线 BCL 7013",
     address:
-      "Shop 1037, 1st Floor, Canaan International Procurement Center, 94 Guangyuan West Road, Yuexiu District, Guangzhou. Air rates: Normal goods $20/kg, Special goods $25/kg, 10–14 days.",
-    phones: "13428888064",
+      "Recipient: BCL 7013. Express Air: Normal goods $30/kg, Special goods $35/kg, 5–7 days. For pure batteries or phones, contact customer service before shipping.",
+    phones: "13600075611",
   },
 ];
 
@@ -106,9 +106,9 @@ export function WarehouseLocations() {
                   <div className="text-[11px] uppercase tracking-widest text-muted-foreground">
                     入库唛头 / Intake mark
                   </div>
-                  <div className="font-mono text-sm font-extrabold leading-snug text-brand-navy">
-                    {h.code === "WP"
-                      ? "【WPL-ND****】CLIENT NAME 13428888064 广东省广州市越秀区广园西路94号迦南地国际采购中心1楼1037铺 【WPL-ND****】CLIENT NAME"
+                  <div className="whitespace-pre-line font-mono text-sm font-extrabold leading-snug text-brand-navy">
+                    {h.code === "BCL"
+                      ? "Shipping Mark 唛头:\nBCL - Express 快件\nName: ND#### CLIENT NAME\nCountry: Accra\nCode: BCL 7013\nPhone number: +233 50 022 9352\nEmail: cephas@sustainagh.com"
                       : "ND****"}
                   </div>
                 </div>
