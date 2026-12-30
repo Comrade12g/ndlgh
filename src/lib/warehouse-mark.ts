@@ -39,14 +39,14 @@ export function airMark(shippingMark: string | null | undefined): string {
   return mark ? `【WPL-${mark}】` : "【WPL-ND####】";
 }
 
-/** Express air (BCL) details, exactly as the owner gave them. Only the entry code and name change. */
+/** Express air (BCL) details; entry code, name and phone belong to the customer. */
 export const EXPRESS_AIR_CODE = "BCL";
 /** Retired supplier address; keep its warehouse record for historical cargo. */
 export function isCurrentSupplierWarehouse(w: Pick<WarehouseForSupplier, "code" | "mark_prefix">): boolean {
   return w.code !== "WP" && w.mark_prefix !== "WP";
 }
-const EXPRESS_RECIPIENT = "BCL 7013";
-const EXPRESS_GHANA_PHONE = "+233 50 022 9352";
+const EXPRESS_RECIPIENT = "NDL 7013";
+const EXPRESS_SHIPPING_CODE = "BCL 7013";
 const EXPRESS_EMAIL = "cephas@sustainagh.com";
 
 /** True for both normal air (WP) and express air (BCL). */
@@ -55,16 +55,16 @@ export function isAirWarehouse(code: string | null | undefined): boolean {
 }
 
 /** Express air shipping mark block the supplier writes on the parcel. */
-export function expressMark(shippingMark: string | null | undefined, clientName?: string | null): string {
+export function expressMark(shippingMark: string | null | undefined, clientName?: string | null, clientPhone?: string | null): string {
   const mark = customerMark(EXPRESS_AIR_CODE, shippingMark) ?? "ND####";
   const name = clientName?.trim() || "CLIENT NAME";
   return [
     "Shipping Mark 唛头:",
-    "BCL - Express 快件",
+    "NDL - Express 快件",
     `Name: ${mark} ${name}`,
     "Country: Accra",
-    `Code: ${EXPRESS_RECIPIENT}`,
-    `Phone number: ${EXPRESS_GHANA_PHONE}`,
+    `Code: ${EXPRESS_SHIPPING_CODE}`,
+    `Phone number: ${clientPhone?.trim() || "customers number"}`,
     `Email: ${EXPRESS_EMAIL}`,
   ].join("\n");
 }
@@ -74,9 +74,10 @@ export function warehouseMark(
   w: Pick<WarehouseForSupplier, "code" | "mark_prefix">,
   shippingMark: string | null | undefined,
   clientName?: string | null,
+  clientPhone?: string | null,
 ): string | null {
   if (!customerMark(w.mark_prefix, shippingMark)) return null;
-  if (w.code === EXPRESS_AIR_CODE) return expressMark(shippingMark, clientName);
+  if (w.code === EXPRESS_AIR_CODE) return expressMark(shippingMark, clientName, clientPhone);
   if (w.code === "WP") return airMark(shippingMark);
   return customerMark(w.mark_prefix, shippingMark);
 }
@@ -86,14 +87,15 @@ export function buildSupplierText(
   w: WarehouseForSupplier,
   shippingMark: string | null | undefined,
   clientName?: string | null,
+  clientPhone?: string | null,
 ): string {
   if (w.code === EXPRESS_AIR_CODE) {
     return [
-      `收件人: ${EXPRESS_RECIPIENT}`,
+      `收件人:${EXPRESS_RECIPIENT}`,
       w.phones ? `电话: ${w.phones}` : null,
       (w.address_local ?? w.address ?? "").trim() || null,
       "",
-      expressMark(shippingMark, clientName),
+      expressMark(shippingMark, clientName, clientPhone),
     ]
       .filter((l) => l !== null)
       .join("\n");

@@ -134,7 +134,7 @@ function PortalV2() {
 
       <main className="mx-auto max-w-6xl px-4 py-6">
         {tab === "home" && <Overview mark={p?.shipping_mark ?? null} name={p?.full_name ?? null} pkgs={packages.data ?? []} invoices={invoices.data ?? []} />}
-        {tab === "addresses" && <Addresses mark={p?.shipping_mark ?? null} name={p?.full_name ?? null} />}
+        {tab === "addresses" && <Addresses mark={p?.shipping_mark ?? null} name={p?.full_name ?? null} phone={p?.phone ?? null} />}
         {tab === "cargo" && <Cargo pkgs={packages.data ?? []} loading={packages.isPending} />}
         {tab === "voyages" && (<><PortalVoyages /><ContainerBookings /></>)}
         {tab === "billing" && <Billing invoices={invoices.data ?? []} payments={payments.data ?? []} name={p?.full_name ?? "Customer"} mark={p?.shipping_mark ?? null} />}
@@ -212,7 +212,7 @@ function Overview({ mark, name, pkgs, invoices }: { mark: string | null; name: s
   );
 }
 
-function Addresses({ mark, name }: { mark: string | null; name: string | null }) {
+function Addresses({ mark, name, phone }: { mark: string | null; name: string | null; phone: string | null }) {
   const { data: warehouses } = useQuery({
     queryKey: ["warehouses"],
     queryFn: async () =>
@@ -235,7 +235,7 @@ function Addresses({ mark, name }: { mark: string | null; name: string | null })
       </div>
       <div className="grid gap-4 md:grid-cols-2">
         {list.map((w) => {
-          const m = warehouseMark(w, mark, name);
+          const m = warehouseMark(w, mark, name, phone);
           const ready = Boolean(w.mark_prefix && (w.address || w.address_local));
           return (
             <Card key={w.code} className="p-5">
@@ -258,7 +258,7 @@ function Addresses({ mark, name }: { mark: string | null; name: string | null })
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
                     {m && <Button size="sm" variant="outline" onClick={() => copy(m)}><Copy className="mr-2 h-4 w-4" />Copy mark</Button>}
-                    <Button size="sm" className="bg-brand-navy hover:bg-brand-navy/90" onClick={() => copy(buildSupplierText(w, mark, name))}><Copy className="mr-2 h-4 w-4" />Copy for supplier</Button>
+                    <Button size="sm" className="bg-brand-navy hover:bg-brand-navy/90" onClick={() => copy(buildSupplierText(w, mark, name, phone))}><Copy className="mr-2 h-4 w-4" />Copy for supplier</Button>
                   </div>
                 </>
               )}

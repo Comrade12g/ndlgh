@@ -44,12 +44,12 @@ export const WAREHOUSE_HUBS: Hub[] = [
   {
     code: "BCL",
     name: "NDL Express Air — Guangzhou",
-    nameLocal: "BCL 7013",
+    nameLocal: "收件人:NDL 7013",
     city: "Express Air · Guangzhou",
     markPrefix: "BCL",
     addressLocal: "广州省广州市花都区花东镇凤岗村五队六巷3号本杰明线 BCL 7013",
     address:
-      "Recipient: BCL 7013. Express Air: Normal goods $30/kg, Special goods $35/kg, 5–7 days. For pure batteries or phones, contact customer service before shipping.",
+      "Recipient: NDL 7013. Express Air: Normal goods $30/kg, Special goods $35/kg, 5–7 days. For pure batteries or phones, contact customer service before shipping.",
     phones: "13600075611",
   },
 ];
@@ -108,7 +108,7 @@ export function WarehouseLocations() {
                   </div>
                   <div className="whitespace-pre-line font-mono text-sm font-extrabold leading-snug text-brand-navy">
                     {h.code === "BCL"
-                      ? "Shipping Mark 唛头:\nBCL - Express 快件\nName: ND#### CLIENT NAME\nCountry: Accra\nCode: BCL 7013\nPhone number: +233 50 022 9352\nEmail: cephas@sustainagh.com"
+                      ? "Shipping Mark 唛头:\nNDL - Express 快件\nName: ND#### CLIENT NAME\nCountry: Accra\nCode: BCL 7013\nPhone number: customers number\nEmail: cephas@sustainagh.com"
                       : "ND****"}
                   </div>
                 </div>

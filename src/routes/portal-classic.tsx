@@ -253,7 +253,7 @@ function PortalPage() {
           )}
           <div className="grid gap-4 md:grid-cols-2">
             {list.map((w) => {
-                const mark = warehouseMark(w, profile?.shipping_mark ?? null, profile?.full_name);
+                const mark = warehouseMark(w, profile?.shipping_mark ?? null, profile?.full_name, profile?.phone);
                 const hasDetails = Boolean(w.mark_prefix && (w.address || w.address_local));
                 if (!hasDetails) {
                   return (
@@ -270,7 +270,7 @@ function PortalPage() {
                     </Card>
                   );
                 }
-                const supplierText = buildSupplierText(w, profile?.shipping_mark ?? null, profile?.full_name);
+                const supplierText = buildSupplierText(w, profile?.shipping_mark ?? null, profile?.full_name, profile?.phone);
                 return (
                   <Card key={w.code} className="p-5">
                     <div className="mb-2 flex items-start justify-between gap-3">

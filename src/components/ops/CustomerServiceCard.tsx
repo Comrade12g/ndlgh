@@ -124,7 +124,7 @@ export function CustomerServiceCard({ c, onBack }: { c: CsCustomer; onBack: () =
       label: "Warehouse address",
       text: () =>
         `Hi ${name}, here is our China warehouse address. Please give it to your supplier with your mark:\n\n${(data?.warehouses ?? [])
-          .map((w) => buildSupplierText(w, c.shipping_mark, c.full_name))
+          .map((w) => buildSupplierText(w, c.shipping_mark, c.full_name, c.phone))
           .join("\n\n")}\n${SIGNOFF}`,
     },
     { label: "Ready for pickup", text: () => `Hi ${name}, your goods are ready for pickup/delivery in Accra. Reply here to arrange.\n${SIGNOFF}` },
@@ -302,7 +302,7 @@ export function CustomerServiceCard({ c, onBack }: { c: CsCustomer; onBack: () =
               <div className="rounded-lg border border-dashed border-brand-orange/40 bg-brand-orange/5 p-3">
                 <div className="font-semibold text-brand-navy">{w.name}</div>
                 <div className="whitespace-pre-line font-mono text-sm font-bold text-brand-orange">
-                  {warehouseMark(w, c.shipping_mark, c.full_name)}
+                  {warehouseMark(w, c.shipping_mark, c.full_name, c.phone)}
                 </div>
                 {w.notes && (
                   <div className="mt-2 rounded-md bg-muted p-2 text-xs text-muted-foreground">{w.notes}</div>
@@ -312,7 +312,7 @@ export function CustomerServiceCard({ c, onBack }: { c: CsCustomer; onBack: () =
                     size="sm"
                     variant="outline"
                     onClick={() =>
-                      copy(warehouseMark(w, c.shipping_mark, c.full_name) ?? "")
+                      copy(warehouseMark(w, c.shipping_mark, c.full_name, c.phone) ?? "")
                     }
                   >
                     <Copy className="mr-1 h-4 w-4" /> Copy mark
@@ -320,7 +320,7 @@ export function CustomerServiceCard({ c, onBack }: { c: CsCustomer; onBack: () =
                   <Button
                     size="sm"
                     className="bg-brand-navy hover:bg-brand-navy/90"
-                    onClick={() => copy(buildSupplierText(w, c.shipping_mark, c.full_name))}
+                    onClick={() => copy(buildSupplierText(w, c.shipping_mark, c.full_name, c.phone))}
                   >
                     <Copy className="mr-1 h-4 w-4" /> Copy for supplier
                   </Button>
