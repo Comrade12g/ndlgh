@@ -38,5 +38,5 @@
 
 ## New Year customer greeting (2027-01-01)
 - [x] Create and visually inspect the NDL 2027 customer flyer.
-- [ ] Render the approved 20-second motion-graphics video with the completed Sulafat voice-over; animation is running.
-- [ ] Check the completed video picture, duration and audio, then deliver the MP4.
+- [x] Render the approved 20-second motion-graphics video with the completed Sulafat voice-over and no music.
+- [x] Check scene frames, 1080×1920 dimensions, 20-second duration, audio track and complete decoding; deliver the MP4. Audio was measured, not listened to; owner should play once with sound before sharing.
