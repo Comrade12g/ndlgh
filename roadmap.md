@@ -35,3 +35,8 @@
 - [x] Editable sea rate card by cargo category on the Rates screen; category picker at receiving; no automatic 0.1 CBM minimum; existing drafts and issued invoices untouched.
 - [x] Website price: owner confirmed it stays $230/CBM (2026-12-24).
 - [ ] Not yet tried signed in as staff (no staff sign-in available in checks).
+
+## New Year customer greeting (2027-01-01)
+- [x] Create and visually inspect the NDL 2027 customer flyer.
+- [ ] Render the approved 20-second motion-graphics video with the completed Sulafat voice-over; animation is running.
+- [ ] Check the completed video picture, duration and audio, then deliver the MP4.
